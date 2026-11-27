@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f0e8">
+  <title>MJ's Journal — 管理后台</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&family=Playfair+Display:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/admin.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <div class="admin-shell">
+    <header class="admin-header">
+      <a class="brand" href="index.html"><span class="brand-mark">MJ</span><span>MJ's Journal<span class="dot">.</span></span></a>
+      <div class="header-right"><span class="header-note">A QUIET PLACE TO KEEP THINGS</span><button id="logoutBtn" class="quiet-button hidden">退出登录</button></div>
+    </header>
+
+    <main>
+      <section id="setupPanel" class="login-layout">
+        <div class="login-art">
+          <p class="eyebrow">MJ'S JOURNAL · PRIVATE SPACE</p>
+          <h1>把日常，<br><em>慢慢收进来。</em></h1>
+          <p>一个安静的地方，整理照片、写下随笔，也保存那些值得记住的片刻。</p>
+          <span class="art-mark">✳</span>
+        </div>
+        <div class="login-card">
+          <p class="eyebrow">WELCOME BACK</p>
+          <h2>管理后台</h2>
+          <p class="muted">首次使用，请先填写 Supabase 的公开 Publishable / anon key。它不是数据库密码，也不是 Secret Key。</p>
+          <label for="supabaseKey">Supabase Publishable / anon key</label>
+          <input id="supabaseKey" type="password" autocomplete="off" placeholder="粘贴 sb_publishable_… 或旧版 anon key">
+          <button id="saveKeyBtn" class="primary-button">保存连接设置</button>
+          <div class="soft-divider"></div>
+          <label for="email">管理员邮箱</label>
+          <input id="email" type="email" autocomplete="username" placeholder="你的 Supabase 登录邮箱">
+          <label for="password">密码</label>
+          <input id="password" type="password" autocomplete="current-password" placeholder="Supabase Auth 密码">
+          <button id="loginBtn" class="primary-button">登录后台</button>
+          <p id="loginMessage" class="message" role="status"></p>
+          <a class="back-link" href="index.html">← 返回网站首页</a>
+        </div>
+      </section>
+
+      <section id="dashboard" class="dashboard hidden">
+        <div class="welcome-row"><div><p class="eyebrow">YOUR PRIVATE WORKSPACE</p><h1>你好，MJ。</h1><p class="muted">今天也慢慢来，把想留下的东西整理好。</p></div><span class="today-mark">✳</span></div>
+        <nav class="tabs">
+          <button class="tab active" data-tab="photos">摄影作品</button>
+          <button class="tab" data-tab="posts">个人随笔</button>
+          <button class="tab" data-tab="settings">连接设置</button>
+        </nav>
+
+        <section id="photosTab" class="tab-panel">
+          <div class="panel-heading"><div><p class="eyebrow">THE PHOTO COLLECTION</p><h2>摄影作品</h2></div><span class="panel-note">把看见的风景留在这里</span></div>
+          <form id="photoForm" class="editor-card">
+            <h3>添加一张照片</h3>
+            <div class="form-grid">
+              <div><label>中文标题</label><input name="title_zh" placeholder="例如：湖边的清晨"></div>
+              <div><label>英文标题</label><input name="title_en" placeholder="A quiet morning"></div>
+              <div><label>分类</label><input name="category" placeholder="Nature / Travel / Daily"></div>
+              <div><label>排序数字</label><input name="sort_order" type="number" value="0"></div>
+              <div class="full"><label>照片说明（中文）</label><input name="description_zh" placeholder="写一点照片背后的故事（选填）"></div>
+              <div class="full"><label>照片说明（英文）</label><input name="description_en" placeholder="A short note (optional)"></div>
+              <div class="full"><label>选择照片</label><input name="image" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" required><small>支持 JPG、PNG、WebP 等格式，单张不超过 10 MB。</small></div>
+            </div>
+            <button class="primary-button" type="submit">上传并保存照片</button>
+            <p class="message" id="photoMessage" role="status"></p>
+          </form>
+          <div class="list-heading"><h3>已保存的照片</h3><button id="refreshPhotos" class="quiet-button">刷新列表 ↻</button></div>
+          <div id="photoList" class="photo-list"></div>
+        </section>
+
+        <section id="postsTab" class="tab-panel hidden">
+          <div class="panel-heading"><div><p class="eyebrow">WORDS THAT STAY</p><h2>个人随笔</h2></div><span class="panel-note">中英文分别编辑，草稿可以稍后发布</span></div>
+          <form id="postForm" class="editor-card">
+            <input type="hidden" name="id">
+            <h3 id="postFormTitle">写一篇新的随笔</h3>
+            <div class="form-grid">
+              <div><label>中文标题</label><input name="title_zh" required placeholder="写下这篇文章的标题"></div>
+              <div><label>英文标题</label><input name="title_en" placeholder="English title"></div>
+              <div><label>分类</label><input name="category" placeholder="生活与思考 / Places & Journeys"></div>
+              <div><label>状态</label><select name="status"><option value="draft">保存为草稿</option><option value="published">立即发布</option></select></div>
+              <div class="full"><label>中文摘要</label><textarea name="excerpt_zh" rows="2" placeholder="首页文章摘要"></textarea></div>
+              <div class="full"><label>英文摘要</label><textarea name="excerpt_en" rows="2" placeholder="Short English excerpt"></textarea></div>
+              <div class="full"><label>中文正文</label><textarea name="content_zh" rows="8" required placeholder="在这里写下完整的中文随笔……"></textarea></div>
+              <div class="full"><label>英文正文</label><textarea name="content_en" rows="8" placeholder="Write the English version here…"></textarea></div>
+              <div class="full"><label>封面图片 URL（选填）</label><input name="cover_image" placeholder="https://…"></div>
+            </div>
+            <div class="button-row"><button class="primary-button" type="submit">保存文章</button><button id="cancelEdit" class="quiet-button hidden" type="button">取消编辑</button></div>
+            <p class="message" id="postMessage" role="status"></p>
+          </form>
+          <div class="list-heading"><h3>文章列表</h3><button id="refreshPosts" class="quiet-button">刷新列表 ↻</button></div>
+          <div id="postList" class="post-list"></div>
+        </section>
+
+        <section id="settingsTab" class="tab-panel hidden">
+          <div class="panel-heading"><div><p class="eyebrow">A FEW CONNECTION DETAILS</p><h2>连接设置</h2></div></div>
+          <div class="editor-card settings-card"><h3>Supabase 项目</h3><p class="muted">项目地址已配置。这里仅保存公开的 Publishable / anon key，保存在当前浏览器中。</p><label>项目 URL</label><input value="https://jgwqadfygzyotrdcwews.supabase.co" readonly><label>Publishable / anon key</label><input id="settingsKey" type="password" autocomplete="off"><button id="updateKeyBtn" class="primary-button">更新连接密钥</button><p class="security-note">请勿把 Secret Key、service_role key 或数据库密码填在这里。管理权限由 Supabase 登录和数据库策略控制。</p></div>
+        </section>
+      </section>
+    </main>
+    <footer class="admin-footer"><span>MJ's Journal · Private Admin</span><a href="index.html">查看网站 ↗</a></footer>
+  </div>
+  <script src="assets/admin.js"></script>
+</body>
+</html>
