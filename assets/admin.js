@@ -71,7 +71,7 @@ $("#photoForm").addEventListener("submit",async e=>{
   e.preventDefault();const form=e.currentTarget,fd=new FormData(form),file=fd.get("image");
   try{
     if(!file||!file.size)throw new Error("请选择一张照片。");
-    if(file.size>10*1024*1024)throw new Error("照片超过 10 MB，请压缩后再上传。");
+    if(file.size>50*1024*1024)throw new Error("照片超过 50 MB，请压缩后再上传。");
     showMessage("#photoMessage","正在上传照片…",true);
     const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"");
     const path=`photos/${Date.now()}-${crypto.randomUUID()}.${ext}`;
