@@ -1,0 +1,104 @@
+const translations = {
+  en: {
+    topline:"A personal journal of images & thoughts", navPhoto:"Photography", navJournal:"Journal", navAbout:"About",
+    heroEyebrow:"NOTES FROM AN ORDINARY LIFE", heroTitle:'A little space<br><em>to notice life.</em>',
+    heroIntro:"Photographs, places I've wandered through, and thoughts that might otherwise disappear. Nothing grand — just moments worth keeping.",
+    explore:"Explore the journal", heroCaption:"Somewhere between here and there", sideNote:"COLLECTING THE ORDINARY",
+    introQuote:"“Maybe a life is made of small things we almost didn't notice.”",
+    photoEyebrow:"THROUGH MY LENS", photoTitle:"Photography", viewAll:"View the collection",
+    photo1:"A quiet morning", photo2:"The last light", photo3:"A path through green", photo4:"A road with no hurry",
+    photoNote:"A few frames from places, days, and passing moments. More to come.",
+    journalEyebrow:"WORDS THAT STAY", journalTitle:"The Journal", journalCount:"A FEW RECENT NOTES",
+    categoryReflection:"LIFE & REFLECTION", categoryTravel:"PLACES & JOURNEYS",
+    articleTitle:"Some days, doing nothing is also a way of moving forward.",
+    articleExcerpt:"I used to feel that every day needed to produce something — a result, a plan, a little progress I could point to. Lately, I'm learning that not every quiet day is a wasted one...",
+    article2Title:"The best part of a walk is often what wasn't on the map.",
+    article2Excerpt:"A turn taken without thinking. A small shop with its door open. The afternoon light falling across an unfamiliar street...",
+    readMore:"Read the note", aboutEyebrow:"A LITTLE ABOUT THIS PLACE", aboutTitle:"Hello, I'm MJ.",
+    aboutP1:"This is my small corner of the internet — a place for photographs, everyday discoveries, and thoughts gathered along the way.",
+    aboutP2:"I like unhurried walks, quiet roads, good light, and the feeling of being present in an ordinary moment. This journal is simply a way to keep a record of them.",
+    closing:"Thank you for stopping by.<br>Take your time. Stay a little.", footerText:"A quiet record of an ordinary life.", backTop:"Back to top ↑"
+  },
+  zh: {
+    topline:"记录影像，也记录生活里的想法", navPhoto:"摄影", navJournal:"随笔", navAbout:"关于",
+    heroEyebrow:"一个普通人的生活手记", heroTitle:'留一点空间，<br><em>好好感受生活。</em>',
+    heroIntro:"拍下走过的地方，记下那些不想轻易忘记的念头。没有什么宏大的主题，只是一些值得留下的日常。",
+    explore:"开始浏览", heroCaption:"在路上，也在生活里", sideNote:"收集平凡日常",
+    introQuote:"“生活也许就是由许多差点被忽略的小事组成的。”",
+    photoEyebrow:"镜头里的片刻", photoTitle:"摄影", viewAll:"浏览全部照片",
+    photo1:"安静的清晨", photo2:"一天中最后的光", photo3:"穿过绿意的小路", photo4:"不必着急的路",
+    photoNote:"一些关于地方、日子和转瞬即逝的片刻。以后还会慢慢更新。",
+    journalEyebrow:"那些想留下的话", journalTitle:"个人随笔", journalCount:"最近的一些记录",
+    categoryReflection:"生活与思考", categoryTravel:"地方与旅途",
+    articleTitle:"有些日子，什么都不做，也是在慢慢向前走。",
+    articleExcerpt:"以前总觉得，每一天都应该留下些什么：一个结果、一份计划，或者一点看得见的进步。后来才慢慢明白，并不是每个安静的日子都被浪费了……",
+    article2Title:"散步最有意思的部分，往往不在地图上。",
+    article2Excerpt:"一个不经意的转弯，一家开着门的小店，一束刚好落在陌生街道上的午后阳光……",
+    readMore:"阅读这篇随笔", aboutEyebrow:"关于这个小小的空间", aboutTitle:"你好，我是 MJ。",
+    aboutP1:"这里是我在互联网上留出的一小块地方，用来放照片、记录日常里的发现，也写下沿途慢慢积累的想法。",
+    aboutP2:"我喜欢不赶时间的散步、安静的道路、恰到好处的光线，也喜欢认真感受一个普通瞬间的感觉。这个网站，只是想把这些时刻好好保存下来。",
+    closing:"谢谢你刚好路过。<br>不妨慢一点，再停留一会儿。", footerText:"一个普通人的生活记录。", backTop:"回到顶部 ↑"
+  }
+};
+let currentLang = localStorage.getItem("mj-language") || "en";
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+function applyLanguage(lang) {
+  currentLang = lang;
+  localStorage.setItem("mj-language", lang);
+  document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+  $$("[data-i18n]").forEach(el => {
+    const key = el.dataset.i18n;
+    if (translations[lang][key]) el.innerHTML = translations[lang][key];
+  });
+  $("#languageToggle").textContent = lang === "zh" ? "EN / 中" : "中 / EN";
+  document.title = lang === "zh" ? "MJ's Journal — 慢慢记录生活" : "MJ's Journal — Moments, quietly kept";
+}
+$("#languageToggle").addEventListener("click", () => applyLanguage(currentLang === "en" ? "zh" : "en"));
+applyLanguage(currentLang);
+
+$("#menuToggle").addEventListener("click", () => $(".main-nav").classList.toggle("open"));
+$$(".main-nav a").forEach(a => a.addEventListener("click", () => $(".main-nav").classList.remove("open")));
+
+const cards = $$(".photo-card");
+let activePhoto = 0;
+const lightbox = $("#lightbox");
+function showPhoto(index) {
+  activePhoto = (index + cards.length) % cards.length;
+  const card = cards[activePhoto];
+  $("#lightboxImage").src = card.dataset.full;
+  $("#lightboxCaption").textContent = currentLang === "zh" ? card.dataset.captionZh : card.dataset.captionEn;
+}
+cards.forEach((card, i) => card.addEventListener("click", () => {
+  showPhoto(i); lightbox.classList.add("open"); lightbox.setAttribute("aria-hidden","false");
+}));
+function closeLightbox(){lightbox.classList.remove("open");lightbox.setAttribute("aria-hidden","true")}
+$("#lightboxClose").addEventListener("click", closeLightbox);
+$("#lightboxPrev").addEventListener("click", () => showPhoto(activePhoto-1));
+$("#lightboxNext").addEventListener("click", () => showPhoto(activePhoto+1));
+lightbox.addEventListener("click", e => {if(e.target===lightbox) closeLightbox()});
+
+const articles = window.MJ_CONTENT.articles;
+function openArticle(index) {
+  const article = articles[index];
+  $("#modalCategory").textContent = article.category[currentLang];
+  $("#modalTitle").textContent = article.title[currentLang];
+  $("#modalBody").innerHTML = article.paragraphs[currentLang].map(p=>`<p>${p}</p>`).join("");
+  $("#articleModal").classList.add("open");
+  $("#articleModal").setAttribute("aria-hidden","false");
+  document.body.style.overflow="hidden";
+}
+function closeArticle() {
+  $("#articleModal").classList.remove("open");
+  $("#articleModal").setAttribute("aria-hidden","true");
+  document.body.style.overflow="";
+}
+$("#readArticle").addEventListener("click",()=>openArticle(0));
+$("#readArticle2").addEventListener("click",()=>openArticle(1));
+$("#modalClose").addEventListener("click",closeArticle);
+$("#articleModal").addEventListener("click",e=>{if(e.target===$("#articleModal"))closeArticle()});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"){closeLightbox();closeArticle()}
+  if(lightbox.classList.contains("open")&&e.key==="ArrowRight")showPhoto(activePhoto+1);
+  if(lightbox.classList.contains("open")&&e.key==="ArrowLeft")showPhoto(activePhoto-1);
+});
