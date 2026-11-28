@@ -1,3 +1,10 @@
+// =====================================================
+// MJ's Journal - Main JavaScript
+// =====================================================
+
+const SUPABASE_URL = "https://jgwqadfygzyotrdcwews.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_ialig0BTTCj0vzexuWovOA_WEkCc3PN";
+
 const translations = {
   en: {
     topline:"A personal journal of images & thoughts", navPhoto:"Photography", navJournal:"Journal", navAbout:"About",
@@ -40,65 +47,219 @@ const translations = {
     closing:"谢谢你刚好路过。<br>不妨慢一点，再停留一会儿。", footerText:"一个普通人的生活记录。", backTop:"回到顶部 ↑"
   }
 };
+
 let currentLang = localStorage.getItem("mj-language") || "en";
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
+
 function applyLanguage(lang) {
   currentLang = lang;
   localStorage.setItem("mj-language", lang);
   document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+
   $$("[data-i18n]").forEach(el => {
     const key = el.dataset.i18n;
     if (translations[lang][key]) el.innerHTML = translations[lang][key];
   });
+
   $("#languageToggle").textContent = lang === "zh" ? "EN / 中" : "中 / EN";
-  document.title = lang === "zh" ? "MJ's Journal — 慢慢记录生活" : "MJ's Journal — Moments, quietly kept";
+
+  // Update captions of photos loaded from Supabase.
+  $$(".photo-card .photo-title").forEach(el => {
+    el.textContent = lang === "zh" ? el.dataset.titleZh : el.dataset.titleEn;
+  });
+
+  document.title = lang === "zh"
+    ? "MJ's Journal — 慢慢记录生活"
+    : "MJ's Journal — Moments, quietly kept";
 }
-$("#languageToggle").addEventListener("click", () => applyLanguage(currentLang === "en" ? "zh" : "en"));
+
+$("#languageToggle").addEventListener("click", () => {
+  applyLanguage(currentLang === "en" ? "zh" : "en");
+});
 applyLanguage(currentLang);
 
-$("#menuToggle").addEventListener("click", () => $(".main-nav").classList.toggle("open"));
-$$(".main-nav a").forEach(a => a.addEventListener("click", () => $(".main-nav").classList.remove("open")));
+$("#menuToggle").addEventListener("click", () => {
+  $(".main-nav").classList.toggle("open");
+});
+$$(".main-nav a").forEach(a => {
+  a.addEventListener("click", () => $(".main-nav").classList.remove("open"));
+});
 
-const cards = $$(".photo-card");
+// =====================================================
+// Photo gallery and lightbox
+// =====================================================
+
+const gallery = $("#gallery");
+let cards = [];
 let activePhoto = 0;
 const lightbox = $("#lightbox");
+
 function showPhoto(index) {
+  if (!cards.length) return;
+
   activePhoto = (index + cards.length) % cards.length;
   const card = cards[activePhoto];
+
   $("#lightboxImage").src = card.dataset.full;
-  $("#lightboxCaption").textContent = currentLang === "zh" ? card.dataset.captionZh : card.dataset.captionEn;
+  $("#lightboxImage").alt = currentLang === "zh"
+    ? card.dataset.captionZh
+    : card.dataset.captionEn;
+
+  $("#lightboxCaption").textContent = currentLang === "zh"
+    ? card.dataset.captionZh
+    : card.dataset.captionEn;
 }
-cards.forEach((card, i) => card.addEventListener("click", () => {
-  showPhoto(i); lightbox.classList.add("open"); lightbox.setAttribute("aria-hidden","false");
-}));
-function closeLightbox(){lightbox.classList.remove("open");lightbox.setAttribute("aria-hidden","true")}
+
+function closeLightbox() {
+  lightbox.classList.remove("open");
+  lightbox.setAttribute("aria-hidden", "true");
+}
+
+function bindPhotoEvents() {
+  cards = $$(".photo-card");
+  cards.forEach((card, index) => {
+    card.addEventListener("click", () => {
+      showPhoto(index);
+      lightbox.classList.add("open");
+      lightbox.setAttribute("aria-hidden", "false");
+    });
+  });
+}
+
 $("#lightboxClose").addEventListener("click", closeLightbox);
-$("#lightboxPrev").addEventListener("click", () => showPhoto(activePhoto-1));
-$("#lightboxNext").addEventListener("click", () => showPhoto(activePhoto+1));
-lightbox.addEventListener("click", e => {if(e.target===lightbox) closeLightbox()});
+$("#lightboxPrev").addEventListener("click", () => showPhoto(activePhoto - 1));
+$("#lightboxNext").addEventListener("click", () => showPhoto(activePhoto + 1));
+lightbox.addEventListener("click", e => {
+  if (e.target === lightbox) closeLightbox();
+});
+
+// =====================================================
+// Load published photos from Supabase
+// =====================================================
+
+async function loadPhotos() {
+  try {
+    if (!window.supabase || !window.supabase.createClient) {
+      throw new Error("Supabase 客户端没有加载，请检查 index.html 中的 CDN 脚本。");
+    }
+
+    const supabaseClient = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_PUBLISHABLE_KEY
+    );
+
+    const { data, error } = await supabaseClient
+      .from("photos")
+      .select("id,title_zh,title_en,description_zh,description_en,image_url,category,is_published,sort_order,created_at")
+      .eq("is_published", true)
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      console.log("Supabase 中暂时没有已发布的照片，保留首页默认照片。");
+      bindPhotoEvents();
+      return;
+    }
+
+    gallery.innerHTML = "";
+
+    data.forEach((photo, index) => {
+      const titleZh = photo.title_zh || "";
+      const titleEn = photo.title_en || titleZh || "Untitled";
+      const captionZh = photo.description_zh || titleZh;
+      const captionEn = photo.description_en || titleEn;
+
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "photo-card";
+      if (index === 0) card.classList.add("photo-large");
+      if (index === 1) card.classList.add("photo-tall");
+
+      card.dataset.full = photo.image_url;
+      card.dataset.captionZh = captionZh;
+      card.dataset.captionEn = captionEn;
+
+      const img = document.createElement("img");
+      img.src = photo.image_url;
+      img.alt = titleZh || titleEn;
+      img.loading = "lazy";
+
+      const caption = document.createElement("span");
+      caption.className = "photo-caption";
+
+      const number = document.createElement("b");
+      number.textContent = String(index + 1).padStart(2, "0");
+
+      const title = document.createElement("span");
+      title.className = "photo-title";
+      title.dataset.titleZh = titleZh;
+      title.dataset.titleEn = titleEn;
+      title.textContent = currentLang === "zh" ? titleZh : titleEn;
+
+      caption.appendChild(number);
+      caption.appendChild(title);
+      card.appendChild(img);
+      card.appendChild(caption);
+      gallery.appendChild(card);
+    });
+
+    bindPhotoEvents();
+    console.log("Supabase 照片加载成功，共 " + data.length + " 张。");
+
+  } catch (error) {
+    console.error("照片加载失败：", error);
+    // If loading fails, keep the original sample photos on the page.
+    bindPhotoEvents();
+  }
+}
+
+loadPhotos();
+
+// =====================================================
+// Articles - keep existing static article content
+// =====================================================
 
 const articles = window.MJ_CONTENT.articles;
+
 function openArticle(index) {
   const article = articles[index];
+
   $("#modalCategory").textContent = article.category[currentLang];
   $("#modalTitle").textContent = article.title[currentLang];
-  $("#modalBody").innerHTML = article.paragraphs[currentLang].map(p=>`<p>${p}</p>`).join("");
+  $("#modalBody").innerHTML = article.paragraphs[currentLang]
+    .map(p => "<p>" + p + "</p>")
+    .join("");
+
   $("#articleModal").classList.add("open");
-  $("#articleModal").setAttribute("aria-hidden","false");
-  document.body.style.overflow="hidden";
+  $("#articleModal").setAttribute("aria-hidden", "false");
+  document.body.style.overflow = "hidden";
 }
+
 function closeArticle() {
   $("#articleModal").classList.remove("open");
-  $("#articleModal").setAttribute("aria-hidden","true");
-  document.body.style.overflow="";
+  $("#articleModal").setAttribute("aria-hidden", "true");
+  document.body.style.overflow = "";
 }
-$("#readArticle").addEventListener("click",()=>openArticle(0));
-$("#readArticle2").addEventListener("click",()=>openArticle(1));
-$("#modalClose").addEventListener("click",closeArticle);
-$("#articleModal").addEventListener("click",e=>{if(e.target===$("#articleModal"))closeArticle()});
-document.addEventListener("keydown",e=>{
-  if(e.key==="Escape"){closeLightbox();closeArticle()}
-  if(lightbox.classList.contains("open")&&e.key==="ArrowRight")showPhoto(activePhoto+1);
-  if(lightbox.classList.contains("open")&&e.key==="ArrowLeft")showPhoto(activePhoto-1);
+
+$("#readArticle").addEventListener("click", () => openArticle(0));
+$("#readArticle2").addEventListener("click", () => openArticle(1));
+$("#modalClose").addEventListener("click", closeArticle);
+$("#articleModal").addEventListener("click", e => {
+  if (e.target === $("#articleModal")) closeArticle();
+});
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") {
+    closeLightbox();
+    closeArticle();
+  }
+  if (lightbox.classList.contains("open") && e.key === "ArrowRight") {
+    showPhoto(activePhoto + 1);
+  }
+  if (lightbox.classList.contains("open") && e.key === "ArrowLeft") {
+    showPhoto(activePhoto - 1);
+  }
 });
