@@ -79,6 +79,7 @@ function applyLanguage(lang) {
 $("#languageToggle").addEventListener("click", () => {
   applyLanguage(currentLang === "en" ? "zh" : "en");
   loadVideos();
+  loadArticles();
 });
 applyLanguage(currentLang);
 
@@ -333,19 +334,128 @@ async function loadVideos() {
 loadVideos();
 
 // =====================================================
-// Articles - keep existing static article content
+// Load published journal entries from Supabase
 // =====================================================
 
-const articles = window.MJ_CONTENT.articles;
+let currentArticles = [];
 
-function openArticle(index) {
-  const article = articles[index];
+async function loadArticles() {
+  const journalList = $("#journalList");
+  if (!journalList) return;
 
-  $("#modalCategory").textContent = article.category[currentLang];
-  $("#modalTitle").textContent = article.title[currentLang];
-  $("#modalBody").innerHTML = article.paragraphs[currentLang]
-    .map(p => "<p>" + p + "</p>")
-    .join("");
+  try {
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const { data, error } = await supabaseClient
+      .from("posts")
+      .select("id,title_zh,title_en,excerpt_zh,excerpt_en,content_zh,content_en,category,cover_image,status,published_at,created_at")
+      .eq("status", "published")
+      .order("published_at", { ascending: false, nullsFirst: false })
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+    currentArticles = data || [];
+    journalList.innerHTML = "";
+
+    if (!currentArticles.length) {
+      const empty = document.createElement("p");
+      empty.className = "journal-empty";
+      empty.textContent = currentLang === "zh"
+        ? "这里暂时还没有公开的随笔，新的记录会慢慢放进来。"
+        : "No journal entries just yet. New notes will find their way here soon.";
+      journalList.appendChild(empty);
+      return;
+    }
+
+    currentArticles.forEach(post => {
+      const title = currentLang === "zh" ? (post.title_zh || post.title_en || "") : (post.title_en || post.title_zh || "");
+      const excerpt = currentLang === "zh" ? (post.excerpt_zh || post.excerpt_en || "") : (post.excerpt_en || post.excerpt_zh || "");
+      const category = post.category || (currentLang === "zh" ? "生活记录" : "JOURNAL");
+      const date = new Date(post.published_at || post.created_at || Date.now());
+
+      const article = document.createElement("article");
+      article.className = "journal-feature";
+
+      const dateEl = document.createElement("div");
+      dateEl.className = "journal-date";
+      const day = document.createElement("span");
+      day.textContent = String(date.getDate()).padStart(2, "0");
+      const dash = document.createElement("span");
+      dash.textContent = "—";
+      const year = document.createElement("span");
+      year.textContent = String(date.getFullYear());
+      dateEl.append(day, dash, year);
+
+      const content = document.createElement("div");
+      content.className = "journal-content";
+      const categoryEl = document.createElement("p");
+      categoryEl.className = "category";
+      categoryEl.textContent = category;
+      const titleEl = document.createElement("h3");
+      titleEl.textContent = title;
+      const readButton = document.createElement("button");
+      readButton.type = "button";
+      readButton.className = "read-more";
+      readButton.textContent = translations[currentLang].readMore;
+      const arrow = document.createElement("span");
+      arrow.textContent = "↗";
+      readButton.appendChild(arrow);
+      readButton.addEventListener("click", () => openArticle(post));
+
+      content.append(categoryEl, titleEl);
+      if (excerpt) {
+        const excerptEl = document.createElement("p");
+        excerptEl.textContent = excerpt;
+        content.appendChild(excerptEl);
+      }
+      content.appendChild(readButton);
+
+      const imageWrap = document.createElement("div");
+      imageWrap.className = "journal-image";
+      if (post.cover_image) {
+        const image = document.createElement("img");
+        image.src = post.cover_image;
+        image.alt = title;
+        image.loading = "lazy";
+        imageWrap.appendChild(image);
+      } else {
+        imageWrap.classList.add("journal-image-empty");
+        imageWrap.setAttribute("aria-hidden", "true");
+      }
+
+      article.append(dateEl, content, imageWrap);
+      journalList.appendChild(article);
+    });
+  } catch (error) {
+    console.error("随笔加载失败：", error);
+    journalList.innerHTML = "";
+    const message = document.createElement("p");
+    message.className = "journal-empty";
+    message.textContent = currentLang === "zh" ? "随笔暂时无法加载，请稍后再试。" : "Journal entries are temporarily unavailable. Please try again later.";
+    journalList.appendChild(message);
+  }
+}
+
+function openArticle(article) {
+  const title = currentLang === "zh" ? (article.title_zh || article.title_en || "") : (article.title_en || article.title_zh || "");
+  const category = article.category || (currentLang === "zh" ? "生活记录" : "JOURNAL");
+  const body = currentLang === "zh"
+    ? (article.content_zh || article.content_en || article.excerpt_zh || article.excerpt_en || "")
+    : (article.content_en || article.content_zh || article.excerpt_en || article.excerpt_zh || "");
+  const date = new Date(article.published_at || article.created_at || Date.now());
+
+  $("#modalCategory").textContent = category;
+  $("#modalTitle").textContent = title;
+  $("#modalDate").textContent = date.toLocaleDateString(currentLang === "zh" ? "zh-CN" : "en", {
+    year: "numeric", month: "long", day: "numeric"
+  }) + " · MJ";
+
+  const modalBody = $("#modalBody");
+  modalBody.innerHTML = "";
+  body.split(/\n\s*\n/).map(part => part.trim()).filter(Boolean).forEach(part => {
+    const paragraph = document.createElement("p");
+    paragraph.textContent = part;
+    modalBody.appendChild(paragraph);
+  });
 
   $("#articleModal").classList.add("open");
   $("#articleModal").setAttribute("aria-hidden", "false");
@@ -358,8 +468,8 @@ function closeArticle() {
   document.body.style.overflow = "";
 }
 
-$("#readArticle").addEventListener("click", () => openArticle(0));
-$("#readArticle2").addEventListener("click", () => openArticle(1));
+loadArticles();
+
 $("#modalClose").addEventListener("click", closeArticle);
 $("#articleModal").addEventListener("click", e => {
   if (e.target === $("#articleModal")) closeArticle();
