@@ -185,6 +185,7 @@ async function loadPhotos() {
               ${escapeHtml(p.category || "未分类")} · ${photos.length} 张照片 · ${published ? "已展示" : "未全部展示"}
             </div>
             <div class="item-actions">
+              <button data-photo-group-preview="${escapeAttr(groupId)}">生成/更新预览图</button>
               <button data-photo-group-toggle="${escapeAttr(groupId)}">${published ? "整组隐藏" : "整组展示"}</button>
               <button class="delete" data-photo-group-delete="${escapeAttr(groupId)}">删除整组</button>
             </div>
@@ -319,10 +320,48 @@ $("#photoForm").addEventListener("submit", async e => {
   }
 });
 
+// 为已经上传的照片补生成预览图，不改动高清原图。
+async function createPreviewsForGroup(groupId, button) {
+  const group = currentPhotos.filter(photo => (photo.group_id || photo.id) === groupId);
+  if (!group.length) return;
+  button.disabled = true;
+  try {
+    for (let index = 0; index < group.length; index++) {
+      const photo = group[index];
+      showMessage("#photoMessage", "正在生成第 " + (index + 1) + "/" + group.length + " 张预览图…", true);
+      const marker = "/storage/v1/object/public/journal-images/";
+      const position = photo.image_url.indexOf(marker);
+      if (position < 0) throw new Error("无法识别照片的存储路径。");
+      const path = decodeURIComponent(photo.image_url.slice(position + marker.length));
+      const response = await fetch(photo.image_url);
+      if (!response.ok) throw new Error("原图下载失败，HTTP " + response.status);
+      const previewFile = await createPhotoPreview(await response.blob());
+      const { error } = await supabaseClient.storage.from("journal-images").upload(
+        path + ".preview.webp",
+        previewFile,
+        { cacheControl: "3600", upsert: true, contentType: "image/webp" }
+      );
+      if (error) throw error;
+    }
+    showMessage("#photoMessage", "已为这组 " + group.length + " 张照片生成预览图，高清原图保持不变。", true);
+    await loadPhotos();
+  } catch (error) {
+    showMessage("#photoMessage", "生成预览图失败：" + (error.message || "请稍后重试。"));
+  } finally {
+    button.disabled = false;
+  }
+}
+
 // 摄影作品按组展示、隐藏或删除
 $("#photoList").addEventListener("click", async e => {
+  const preview = e.target.closest("[data-photo-group-preview]");
   const toggle = e.target.closest("[data-photo-group-toggle]");
   const del = e.target.closest("[data-photo-group-delete]");
+
+  if (preview) {
+    await createPreviewsForGroup(preview.dataset.photoGroupPreview, preview);
+    return;
+  }
 
   if (toggle) {
     const group = currentPhotos.filter(photo => (photo.group_id || photo.id) === toggle.dataset.photoGroupToggle);
