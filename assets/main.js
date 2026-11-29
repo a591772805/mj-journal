@@ -459,7 +459,7 @@ function sanitizeArticleHtml(rawHtml) {
   const parser = new DOMParser();
   const parsed = parser.parseFromString(String(rawHtml || ""), "text/html");
   const fragment = document.createDocumentFragment();
-  const allowedTags = new Set(["P","BR","STRONG","B","EM","I","U","SPAN","H2","H3","UL","OL","LI","BLOCKQUOTE","IMG"]);
+  const allowedTags = new Set(["P","BR","STRONG","B","EM","I","U","SPAN","FONT","H2","H3","UL","OL","LI","BLOCKQUOTE","IMG"]);
   const allowedFonts = new Set(["Arial","Georgia","Times New Roman","Microsoft YaHei","Noto Sans SC"]);
   const safeColors = /^(#[0-9a-f]{3,8}|rgb\([\d\s,.%]+\)|rgba\([\d\s,.%]+\)|[a-z]{3,20})$/i;
 
@@ -488,13 +488,16 @@ function sanitizeArticleHtml(rawHtml) {
       return;
     }
     const clean = document.createElement(tag.toLowerCase());
-    if (tag === "SPAN") {
+    if (tag === "SPAN" || tag === "FONT") {
       const style = source.style;
-      const color = style.color.trim();
+      const color = (style.color || source.getAttribute("color") || "").trim();
       const size = style.fontSize.trim();
-      const font = style.fontFamily.replace(/['"]/g, "").split(",")[0].trim();
+      const font = (style.fontFamily || source.getAttribute("face") || "").replace(/['"]/g, "").split(",")[0].trim();
       if (color && safeColors.test(color)) clean.style.color = color;
       if (/^(1[0-9]|[2-3][0-9]|4[0-8])px$/.test(size)) clean.style.fontSize = size;
+      if (tag === "FONT" && /^[1-7]$/.test(source.getAttribute("size") || "")) {
+        clean.style.fontSize = ["","10px","12px","14px","16px","18px","24px","32px"][Number(source.getAttribute("size"))];
+      }
       if (allowedFonts.has(font)) clean.style.fontFamily = font;
     }
     [...source.childNodes].forEach(child => copyNode(child, clean));
@@ -547,7 +550,7 @@ function openArticle(article) {
 
   const modalBody = $("#modalBody");
   modalBody.replaceChildren();
-  if (/<(?:p|br|strong|b|em|i|u|span|h[23]|ul|ol|li|blockquote|img)\\b/i.test(body)) {
+  if (/<(?:p|br|strong|b|em|i|u|span|font|h[23]|ul|ol|li|blockquote|img)\\b/i.test(body)) {
     modalBody.appendChild(sanitizeArticleHtml(body));
   } else {
     body.split(/\\n\\s*\\n/).map(part => part.trim()).filter(Boolean).forEach(part => {
