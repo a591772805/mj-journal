@@ -92,3 +92,8 @@ h1,h2,h3,h4,h5,h6,.brand-name,.footer-brand,.hero h1,.section h2,.about-copy h2,
 .videos-note,.video-empty,.video-loading{color:#505750}
 .text-link,.read-more{border-color:#aeb8ad}
 .text-link:hover,.read-more:hover,.main-nav a:hover{color:#283b2c}
+
+
+/* Article covers: preserve the original image aspect ratio */
+.journal-image{height:auto;overflow:visible;}
+.journal-image img{display:block;width:100%;height:auto;object-fit:contain;filter:saturate(.7);}
