@@ -550,10 +550,10 @@ function openArticle(article) {
 
   const modalBody = $("#modalBody");
   modalBody.replaceChildren();
-  if (/<(?:p|br|strong|b|em|i|u|span|font|h[23]|ul|ol|li|blockquote|img)\\b/i.test(body)) {
+  if (/<(?:p|br|strong|b|em|i|u|span|font|h[23]|ul|ol|li|blockquote|img)\b/i.test(body)) {
     modalBody.appendChild(sanitizeArticleHtml(body));
   } else {
-    body.split(/\\n\\s*\\n/).map(part => part.trim()).filter(Boolean).forEach(part => {
+    body.split(/\n\s*\n/).map(part => part.trim()).filter(Boolean).forEach(part => {
       const paragraph = document.createElement("p");
       paragraph.textContent = part;
       modalBody.appendChild(paragraph);
