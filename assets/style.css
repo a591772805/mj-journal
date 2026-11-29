@@ -97,3 +97,16 @@ h1,h2,h3,h4,h5,h6,.brand-name,.footer-brand,.hero h1,.section h2,.about-copy h2,
 /* Article covers: preserve the original image aspect ratio */
 .journal-image{height:auto;overflow:visible;}
 .journal-image img{display:block;width:100%;height:auto;object-fit:contain;filter:saturate(.7);}
+
+
+/* Article body rich text and inline image viewer */
+.modal-body h2,.modal-body h3{line-height:1.45;margin:30px 0 14px;font-weight:600}
+.modal-body h2{font-size:25px}.modal-body h3{font-size:21px}
+.modal-body ul,.modal-body ol{padding-left:1.6em;margin:18px 0}
+.modal-body blockquote{margin:24px 0;padding:8px 18px;border-left:3px solid #8b9a88;color:#58645a;background:#f7f8f7}
+.modal-body .article-inline-image{display:block;width:auto;max-width:100%;height:auto;max-height:none;object-fit:contain;margin:26px auto;border-radius:3px;cursor:zoom-in}
+.article-image-viewer{position:fixed;inset:0;z-index:100;background:rgba(12,15,13,.94);display:none;align-items:center;justify-content:center;padding:5vh 4vw;cursor:zoom-out}
+.article-image-viewer.open{display:flex}
+.article-image-viewer img{display:block;max-width:92vw;max-height:90vh;width:auto;height:auto;object-fit:contain;cursor:default}
+.article-image-viewer-close{position:absolute;right:24px;top:12px;border:0;background:transparent;color:#fff;font-size:38px;line-height:1;cursor:pointer}
+@media(max-width:560px){.modal-body .article-inline-image{margin:20px auto}.article-image-viewer{padding:5vh 3vw}.article-image-viewer img{max-width:94vw;max-height:88vh}}
