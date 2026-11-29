@@ -118,7 +118,7 @@ function closeLightbox() {
 }
 
 function bindPhotoEvents() {
-  cards = $(".photo-card");
+  cards = Array.from(document.querySelectorAll(".photo-card"));
   cards.forEach(card => {
     card.addEventListener("click", () => {
       try {
