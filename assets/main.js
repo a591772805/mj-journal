@@ -25,7 +25,7 @@ const translations = {
     readMore:"Read the note", aboutEyebrow:"A LITTLE ABOUT THIS PLACE", aboutTitle:"Hello, I'm MJ.",
     aboutP1:"This is my small corner of the internet — a place for photographs, everyday discoveries, and thoughts gathered along the way.",
     aboutP2:"I like unhurried walks, quiet roads, good light, and the feeling of being present in an ordinary moment. This journal is simply a way to keep a record of them.",
-    closing:"Thank you for stopping by.<br>Take your time. Stay a little.", footerText:"A quiet record of an ordinary life.", privacy:"Privacy Policy", backTop:"Back to top ↑"
+    closing:"Thank you for stopping by.<br>Take your time. Stay a little.", footerText:"A quiet record of an ordinary life.", privacy:"Privacy Policy", affiliate:"Affiliate Disclosure", backTop:"Back to top ↑"
   },
   zh: {
     topline:"记录影像，也记录生活里的想法", navPhoto:"摄影", navJournal:"随笔", navAbout:"关于",
@@ -46,7 +46,7 @@ const translations = {
     readMore:"阅读这篇随笔", aboutEyebrow:"关于这个小小的空间", aboutTitle:"你好，我是 MJ。",
     aboutP1:"这里是我在互联网上留出的一小块地方，用来放照片、记录日常里的发现，也写下沿途慢慢积累的想法。",
     aboutP2:"我喜欢不赶时间的散步、安静的道路、恰到好处的光线，也喜欢认真感受一个普通瞬间的感觉。这个网站，只是想把这些时刻好好保存下来。",
-    closing:"谢谢你刚好路过。<br>不妨慢一点，再停留一会儿。", footerText:"一个普通人的生活记录。", privacy:"隐私政策", backTop:"回到顶部 ↑"
+    closing:"谢谢你刚好路过。<br>不妨慢一点，再停留一会儿。", footerText:"一个普通人的生活记录。", privacy:"隐私政策", affiliate:"联盟营销披露", backTop:"回到顶部 ↑"
   }
 };
 
