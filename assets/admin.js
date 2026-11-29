@@ -388,6 +388,81 @@ $("#removeCoverBtn").addEventListener("click", () => {
   clearCoverPreview();
 });
 
+// 文章富文本编辑器：后台编辑内容同步到原有数据库字段
+const richEditors = [...document.querySelectorAll("[data-rich-editor]")];
+
+function syncRichEditor(editor) {
+  const name = editor.dataset.richEditor;
+  const editable = editor.querySelector("[data-editor-content]");
+  const source = $("#postForm").elements[name];
+  source.value = editable.innerHTML;
+}
+
+function setRichEditorContent(name, value) {
+  const editor = document.querySelector('[data-rich-editor="' + name + '"]');
+  if (!editor) return;
+  const editable = editor.querySelector("[data-editor-content]");
+  const source = $("#postForm").elements[name];
+  const raw = String(value || "");
+  // 旧文章为纯文本时，按段落方式载入，保留原有换行。
+  if (/<[a-z][\\s\\S]*>/i.test(raw)) {
+    editable.innerHTML = raw;
+  } else {
+    editable.textContent = "";
+    raw.split(/\\n\\s*\\n/).map(part => part.trim()).filter(Boolean).forEach(part => {
+      const p = document.createElement("p");
+      p.textContent = part;
+      editable.appendChild(p);
+    });
+  }
+  source.value = editable.innerHTML;
+}
+
+richEditors.forEach(editor => {
+  const editable = editor.querySelector("[data-editor-content]");
+  const name = editor.dataset.richEditor;
+  const source = $("#postForm").elements[name];
+
+  editable.addEventListener("input", () => syncRichEditor(editor));
+  editor.querySelectorAll("[data-editor-command]").forEach(button => {
+    button.addEventListener("click", () => {
+      editable.focus();
+      document.execCommand(button.dataset.editorCommand, false, null);
+      syncRichEditor(editor);
+    });
+  });
+  editor.querySelector("[data-editor-font]").addEventListener("change", event => {
+    editable.focus();
+    document.execCommand("fontName", false, event.target.value);
+    syncRichEditor(editor);
+  });
+  editor.querySelector("[data-editor-size]").addEventListener("change", event => {
+    editable.focus();
+    document.execCommand("fontSize", false, event.target.value);
+    syncRichEditor(editor);
+  });
+  editor.querySelector("[data-editor-color]").addEventListener("input", event => {
+    editable.focus();
+    document.execCommand("foreColor", false, event.target.value);
+    syncRichEditor(editor);
+  });
+  source.value = "";
+});
+
+function syncAllRichEditors() {
+  richEditors.forEach(syncRichEditor);
+}
+
+function clearRichEditors() {
+  richEditors.forEach(editor => {
+    editor.querySelector("[data-editor-content]").innerHTML = "";
+    editor.querySelector("[data-editor-font]").value = "Arial";
+    editor.querySelector("[data-editor-size]").value = "3";
+    editor.querySelector("[data-editor-color]").value = "#303832";
+    syncRichEditor(editor);
+  });
+}
+
 // ================================
 // 文章管理
 // ================================
@@ -614,6 +689,7 @@ $("#postForm").addEventListener("submit", async e => {
   e.preventDefault();
 
   const form = e.currentTarget;
+  syncAllRichEditors();
   const fd = new FormData(form);
   const id = fd.get("id");
 
@@ -674,6 +750,7 @@ $("#postForm").addEventListener("submit", async e => {
     if (result.error) throw result.error;
 
     form.reset();
+    clearRichEditors();
     form.elements.id.value = "";
     form.elements.cover_image.value = "";
     clearCoverPreview();
@@ -715,7 +792,11 @@ $("#postList").addEventListener("click", async e => {
       "cover_image",
       "status"
     ]) {
-      f.elements[k].value = p[k] ?? "";
+      if (k === "content_zh" || k === "content_en") {
+        setRichEditorContent(k, p[k] ?? "");
+      } else {
+        f.elements[k].value = p[k] ?? "";
+      }
     }
     f.elements.cover_file.value = "";
     clearCoverPreview();
@@ -750,6 +831,7 @@ $("#postList").addEventListener("click", async e => {
 
 $("#cancelEdit").addEventListener("click", () => {
   $("#postForm").reset();
+  clearRichEditors();
   $("#postForm").elements.id.value = "";
   $("#postForm").elements.cover_image.value = "";
   clearCoverPreview();
