@@ -178,7 +178,7 @@ async function loadPhotos() {
       const published = photos.every(photo => photo.is_published);
       return `
         <article class="photo-item">
-          <img src="${escapeAttr(p.image_url)}" alt="">
+          <img src="${escapeAttr(p.image_url)}.preview.webp" data-original-src="${escapeAttr(p.image_url)}" alt="">
           <div class="photo-item-info">
             <h4>${escapeHtml(p.title_zh || p.title_en || "未命名作品")}</h4>
             <div class="item-meta">
@@ -193,6 +193,14 @@ async function loadPhotos() {
       `;
     }).join("")
     : "<p class='muted'>还没有摄影作品。上传第一组照片吧。</p>";
+
+  $("#photoList").querySelectorAll("img[data-original-src]").forEach(image => {
+    image.addEventListener("error", () => {
+      if (image.dataset.fallbackUsed) return;
+      image.dataset.fallbackUsed = "true";
+      image.src = image.dataset.originalSrc;
+    }, { once: true });
+  });
 }
 
 function escapeHtml(s = "") {
@@ -207,6 +215,25 @@ function escapeHtml(s = "") {
 
 function escapeAttr(s = "") {
   return escapeHtml(s);
+}
+
+// 为摄影作品生成网页预览图；原始文件始终单独保留。
+async function createPhotoPreview(file) {
+  const bitmap = await createImageBitmap(file);
+  const maxEdge = 2000;
+  const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
+  const width = Math.max(1, Math.round(bitmap.width * scale));
+  const height = Math.max(1, Math.round(bitmap.height * scale));
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d", { alpha: false });
+  context.drawImage(bitmap, 0, 0, width, height);
+  bitmap.close();
+  const blob = await new Promise((resolve, reject) => {
+    canvas.toBlob(result => result ? resolve(result) : reject(new Error("无法生成照片预览图。")), "image/webp", 0.84);
+  });
+  return new File([blob], "preview.webp", { type: "image/webp" });
 }
 
 // ================================
@@ -244,6 +271,20 @@ $("#photoForm").addEventListener("submit", async e => {
       if (uploadError) throw uploadError;
 
       uploadedPaths.push(path);
+
+      // 另外上传轻量预览图，原图不做任何压缩或覆盖。
+      try {
+        const previewFile = await createPhotoPreview(file);
+        const previewPath = path + ".preview.webp";
+        const { error: previewError } = await supabaseClient.storage
+          .from("journal-images")
+          .upload(previewPath, previewFile, { cacheControl: "3600", upsert: false });
+        if (previewError) throw previewError;
+        uploadedPaths.push(previewPath);
+      } catch (previewError) {
+        console.warn("预览图生成失败，将暂时使用原图展示：", previewError);
+      }
+
       const { data: urlData } = supabaseClient.storage
         .from("journal-images")
         .getPublicUrl(path);
@@ -303,9 +344,10 @@ $("#photoList").addEventListener("click", async e => {
       const position = photo.image_url.indexOf(marker);
       return position >= 0 ? decodeURIComponent(photo.image_url.slice(position + marker.length)) : null;
     }).filter(Boolean);
+    const allPaths = paths.flatMap(path => [path, path + ".preview.webp"]);
 
     if (paths.length) {
-      const { error: storageError } = await supabaseClient.storage.from("journal-images").remove(paths);
+      const { error: storageError } = await supabaseClient.storage.from("journal-images").remove(allPaths);
       if (storageError) {
         alert("删除图片文件失败：" + storageError.message);
         return;
