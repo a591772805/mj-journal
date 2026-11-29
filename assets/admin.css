@@ -36,3 +36,8 @@ html,body,button,input,textarea,select{font-family:Arial,"Helvetica Neue","Noto 
 body{-webkit-font-smoothing:auto;text-rendering:auto;font-weight:400;color:#202520}
 .brand,.login-art h1,.login-card h2,.panel-heading h2,.welcome-row h1,.editor-card h3,.list-heading h3,.photo-item h4,.post-item h4,.video-item-info h4{font-family:Arial,"Helvetica Neue","Noto Sans SC","Microsoft YaHei",sans-serif}
 .login-art h1,.login-card h2,.panel-heading h2,.welcome-row h1,.editor-card h3,.list-heading h3{font-weight:600;letter-spacing:0}
+
+
+/* Article cover local upload preview */
+.cover-preview-wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:12px}
+.cover-preview{display:block;width:min(100%,320px);max-height:190px;object-fit:cover;border:1px solid var(--line)}
