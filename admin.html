@@ -84,8 +84,48 @@
               <div><label>状态</label><select name="status"><option value="draft">保存为草稿</option><option value="published">立即发布</option></select></div>
               <div class="full"><label>中文摘要</label><textarea name="excerpt_zh" rows="2" placeholder="首页文章摘要"></textarea></div>
               <div class="full"><label>英文摘要</label><textarea name="excerpt_en" rows="2" placeholder="Short English excerpt"></textarea></div>
-              <div class="full"><label>中文正文</label><textarea name="content_zh" rows="8" required placeholder="在这里写下完整的中文随笔……"></textarea></div>
-              <div class="full"><label>英文正文</label><textarea name="content_en" rows="8" placeholder="Write the English version here…"></textarea></div>
+              <div class="full"><label>中文正文</label>
+                <div class="rich-editor" data-rich-editor="content_zh">
+                  <div class="rich-toolbar" role="toolbar" aria-label="中文正文格式工具">
+                    <select data-editor-font aria-label="字体">
+                      <option value="Arial">Arial</option><option value="Georgia">Georgia</option><option value="Times New Roman">Times New Roman</option><option value="Microsoft YaHei">微软雅黑</option><option value="Noto Sans SC">思源黑体</option>
+                    </select>
+                    <select data-editor-size aria-label="字号">
+                      <option value="3">常规</option><option value="2">较小</option><option value="4">较大</option><option value="5">大标题</option><option value="6">特大</option>
+                    </select>
+                    <input data-editor-color type="color" value="#303832" aria-label="文字颜色">
+                    <button type="button" data-editor-command="bold" aria-label="加粗"><strong>B</strong></button>
+                    <button type="button" data-editor-command="italic" aria-label="斜体"><em>I</em></button>
+                    <button type="button" data-editor-command="underline" aria-label="下划线"><u>U</u></button>
+                    <button type="button" data-editor-command="insertUnorderedList" aria-label="项目符号">• 列表</button>
+                    <button type="button" data-editor-command="insertOrderedList" aria-label="编号列表">1. 列表</button>
+                  </div>
+                  <div class="rich-editable" contenteditable="true" role="textbox" aria-multiline="true" data-editor-content="content_zh" data-placeholder="在这里写下完整的中文随笔……"></div>
+                  <textarea class="rich-source" name="content_zh" required></textarea>
+                </div>
+                <small>选中文字后使用上方工具栏设置格式；回车可另起一段。</small>
+              </div>
+              <div class="full"><label>英文正文</label>
+                <div class="rich-editor" data-rich-editor="content_en">
+                  <div class="rich-toolbar" role="toolbar" aria-label="英文正文格式工具">
+                    <select data-editor-font aria-label="字体">
+                      <option value="Arial">Arial</option><option value="Georgia">Georgia</option><option value="Times New Roman">Times New Roman</option><option value="Microsoft YaHei">微软雅黑</option><option value="Noto Sans SC">思源黑体</option>
+                    </select>
+                    <select data-editor-size aria-label="字号">
+                      <option value="3">常规</option><option value="2">较小</option><option value="4">较大</option><option value="5">大标题</option><option value="6">特大</option>
+                    </select>
+                    <input data-editor-color type="color" value="#303832" aria-label="文字颜色">
+                    <button type="button" data-editor-command="bold" aria-label="加粗"><strong>B</strong></button>
+                    <button type="button" data-editor-command="italic" aria-label="斜体"><em>I</em></button>
+                    <button type="button" data-editor-command="underline" aria-label="下划线"><u>U</u></button>
+                    <button type="button" data-editor-command="insertUnorderedList" aria-label="项目符号">• 列表</button>
+                    <button type="button" data-editor-command="insertOrderedList" aria-label="编号列表">1. 列表</button>
+                  </div>
+                  <div class="rich-editable" contenteditable="true" role="textbox" aria-multiline="true" data-editor-content="content_en" data-placeholder="Write the English version here…"></div>
+                  <textarea class="rich-source" name="content_en" ></textarea>
+                </div>
+                <small>选中文字后使用上方工具栏设置格式；回车可另起一段。</small>
+              </div>
               <div class="full">
                 <label>文章封面图片（选填）</label>
                 <input type="hidden" name="cover_image">
