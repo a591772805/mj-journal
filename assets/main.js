@@ -78,6 +78,7 @@ function applyLanguage(lang) {
 
 $("#languageToggle").addEventListener("click", () => {
   applyLanguage(currentLang === "en" ? "zh" : "en");
+  loadVideos();
 });
 applyLanguage(currentLang);
 
