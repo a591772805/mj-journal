@@ -463,6 +463,104 @@ function clearRichEditors() {
   });
 }
 
+
+// 文章正文插图：多选上传到 Supabase Storage，并插入当前光标位置
+const editorImageRanges = new WeakMap();
+
+richEditors.forEach(editor => {
+  const editable = editor.querySelector("[data-editor-content]");
+  const insertButton = editor.querySelector("[data-insert-image]");
+  const fileInput = editor.querySelector(".article-image-input");
+  if (!insertButton || !fileInput) return;
+
+  insertButton.addEventListener("mousedown", () => {
+    const selection = window.getSelection();
+    if (selection && selection.rangeCount && editable.contains(selection.anchorNode)) {
+      editorImageRanges.set(editor, selection.getRangeAt(0).cloneRange());
+    } else {
+      const range = document.createRange();
+      range.selectNodeContents(editable);
+      range.collapse(false);
+      editorImageRanges.set(editor, range);
+    }
+  });
+
+  insertButton.addEventListener("click", () => fileInput.click());
+
+  fileInput.addEventListener("change", async () => {
+    const files = [...(fileInput.files || [])];
+    fileInput.value = "";
+    if (!files.length) return;
+
+    const invalid = files.find(file => !/^image\/(jpeg|png|webp|gif|avif)$/.test(file.type));
+    if (invalid) {
+      showMessage("#postMessage", "请只选择 JPG、PNG、WebP、GIF 或 AVIF 图片。");
+      return;
+    }
+    const tooLarge = files.find(file => file.size > 50 * 1024 * 1024);
+    if (tooLarge) {
+      showMessage("#postMessage", "单张文章插图不能超过 50 MB，请压缩后再上传。");
+      return;
+    }
+
+    insertButton.disabled = true;
+    fileInput.disabled = true;
+    let range = editorImageRanges.get(editor);
+    if (!range || !editable.contains(range.startContainer)) {
+      range = document.createRange();
+      range.selectNodeContents(editable);
+      range.collapse(false);
+    }
+
+    try {
+      for (let index = 0; index < files.length; index++) {
+        const file = files[index];
+        showMessage("#postMessage", `正在上传文章插图 ${index + 1}/${files.length}…`, true);
+        const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
+        const path = `article-images/${Date.now()}-${crypto.randomUUID()}.${ext}`;
+        const { error } = await supabaseClient.storage.from("journal-images").upload(path, file, {
+          cacheControl: "3600",
+          upsert: false
+        });
+        if (error) throw error;
+        const { data } = supabaseClient.storage.from("journal-images").getPublicUrl(path);
+
+        const paragraph = document.createElement("p");
+        paragraph.className = "article-image-paragraph";
+        const image = document.createElement("img");
+        image.src = data.publicUrl;
+        image.alt = file.name.replace(/\.[^.]+$/, "");
+        image.setAttribute("data-article-image", "true");
+        image.loading = "lazy";
+        paragraph.appendChild(image);
+
+        editable.focus();
+        if (!editable.contains(range.startContainer)) {
+          range = document.createRange();
+          range.selectNodeContents(editable);
+          range.collapse(false);
+        }
+        range.deleteContents();
+        range.insertNode(paragraph);
+        range.setStartAfter(paragraph);
+        range.collapse(true);
+      }
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      syncRichEditor(editor);
+      showMessage("#postMessage", `已插入 ${files.length} 张文章图片，可以继续编辑正文。`, true);
+    } catch (error) {
+      console.error("文章插图上传失败：", error);
+      syncRichEditor(editor);
+      showMessage("#postMessage", "文章插图上传失败：" + (error.message || "请稍后重试。"));
+    } finally {
+      insertButton.disabled = false;
+      fileInput.disabled = false;
+    }
+  });
+});
+
 // ================================
 // 文章管理
 // ================================
