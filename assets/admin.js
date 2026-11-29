@@ -372,8 +372,8 @@ $("#postForm").elements.cover_file.addEventListener("change", e => {
     e.target.value = "";
     return;
   }
-  if (file.size > 10 * 1024 * 1024) {
-    showMessage("#postMessage", "封面图片不能超过 10 MB，请压缩后再选择。");
+  if (file.size > 50 * 1024 * 1024) {
+    showMessage("#postMessage", "封面图片不能超过 50 MB，请选择较小的图片。");
     e.target.value = "";
     return;
   }
@@ -640,8 +640,8 @@ $("#postForm").addEventListener("submit", async e => {
       if (!coverFile.type.startsWith("image/")) {
         throw new Error("请选择有效的封面图片文件。");
       }
-      if (coverFile.size > 10 * 1024 * 1024) {
-        throw new Error("封面图片不能超过 10 MB，请压缩后再上传。");
+      if (coverFile.size > 50 * 1024 * 1024) {
+        throw new Error("封面图片不能超过 50 MB，请选择较小的图片。");
       }
 
       showMessage("#postMessage", "正在上传文章封面…", true);
