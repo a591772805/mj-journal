@@ -7,7 +7,7 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_ialig0BTTCj0vzexuWovOA_WEkCc3PN
 
 const translations = {
   en: {
-    topline:"A personal journal of images & thoughts", navPhoto:"Photography", navJournal:"Journal", navAbout:"About",
+    topline:"A personal journal of images & thoughts", navPhoto:"Photography", navVideos:"Videos", navJournal:"Journal", navAbout:"About",
     heroEyebrow:"NOTES FROM AN ORDINARY LIFE", heroTitle:'A little space<br><em>to notice life.</em>',
     heroIntro:"Photographs, places I've wandered through, and thoughts that might otherwise disappear. Nothing grand — just moments worth keeping.",
     explore:"Explore the journal", heroCaption:"Somewhere between here and there", sideNote:"COLLECTING THE ORDINARY",
@@ -15,6 +15,7 @@ const translations = {
     photoEyebrow:"THROUGH MY LENS", photoTitle:"Photography", viewAll:"View the collection",
     photo1:"A quiet morning", photo2:"The last light", photo3:"A path through green", photo4:"A road with no hurry",
     photoNote:"A few frames from places, days, and passing moments. More to come.",
+    videosEyebrow:"MOMENTS IN MOTION", videosTitle:"Videos", videosNote:"A little more of the journey", videosLoading:"Loading videos…", videosEmpty:"No videos here just yet. More moments will find their way here soon.", videoPlay:"Play video",
     journalEyebrow:"WORDS THAT STAY", journalTitle:"The Journal", journalCount:"A FEW RECENT NOTES",
     categoryReflection:"LIFE & REFLECTION", categoryTravel:"PLACES & JOURNEYS",
     articleTitle:"Some days, doing nothing is also a way of moving forward.",
@@ -35,6 +36,7 @@ const translations = {
     photoEyebrow:"镜头里的片刻", photoTitle:"摄影", viewAll:"浏览全部照片",
     photo1:"安静的清晨", photo2:"一天中最后的光", photo3:"穿过绿意的小路", photo4:"不必着急的路",
     photoNote:"一些关于地方、日子和转瞬即逝的片刻。以后还会慢慢更新。",
+    videosEyebrow:"流动的生活片刻", videosTitle:"视频", videosNote:"沿途更多值得留下的片段", videosLoading:"正在加载视频……", videosEmpty:"这里暂时还没有视频，更多片刻会慢慢放进来。", videoPlay:"播放视频",
     journalEyebrow:"那些想留下的话", journalTitle:"个人随笔", journalCount:"最近的一些记录",
     categoryReflection:"生活与思考", categoryTravel:"地方与旅途",
     articleTitle:"有些日子，什么都不做，也是在慢慢向前走。",
@@ -217,6 +219,117 @@ async function loadPhotos() {
 }
 
 loadPhotos();
+
+
+// =====================================================
+// Load published YouTube videos from Supabase
+// =====================================================
+
+async function loadVideos() {
+  const videoGrid = $("#videoGrid");
+  if (!videoGrid) return;
+
+  try {
+    const supabaseClient = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_PUBLISHABLE_KEY
+    );
+
+    const { data, error } = await supabaseClient
+      .from("videos")
+      .select("id,youtube_video_id,title_en,title_zh,description_en,description_zh,category,is_published,sort_order,created_at")
+      .eq("is_published", true)
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      videoGrid.innerHTML = '<p class="video-empty" data-i18n="videosEmpty">' +
+        translations[currentLang].videosEmpty + '</p>';
+      return;
+    }
+
+    videoGrid.innerHTML = "";
+
+    data.forEach(video => {
+      const videoId = String(video.youtube_video_id || "").trim();
+      if (!/^[a-zA-Z0-9_-]{11}$/.test(videoId)) return;
+
+      const title = currentLang === "zh"
+        ? (video.title_zh || video.title_en || "")
+        : (video.title_en || video.title_zh || "");
+      const description = currentLang === "zh"
+        ? (video.description_zh || video.description_en || "")
+        : (video.description_en || video.description_zh || "");
+
+      const card = document.createElement("article");
+      card.className = "video-card";
+
+      const frame = document.createElement("div");
+      frame.className = "video-frame";
+
+      const cover = document.createElement("button");
+      cover.type = "button";
+      cover.className = "video-cover";
+      cover.setAttribute("aria-label", (translations[currentLang].videoPlay || "Play video") + ": " + title);
+
+      const image = document.createElement("img");
+      image.src = "https://i.ytimg.com/vi/" + encodeURIComponent(videoId) + "/hqdefault.jpg";
+      image.alt = title;
+      image.loading = "lazy";
+
+      const play = document.createElement("span");
+      play.className = "video-play";
+      play.setAttribute("aria-hidden", "true");
+      play.textContent = "▶";
+
+      cover.appendChild(image);
+      cover.appendChild(play);
+      cover.addEventListener("click", () => {
+        const iframe = document.createElement("iframe");
+        iframe.src = "https://www.youtube-nocookie.com/embed/" +
+          encodeURIComponent(videoId) + "?autoplay=1&rel=0";
+        iframe.title = title || "MJ's Journal video";
+        iframe.loading = "lazy";
+        iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+        iframe.referrerPolicy = "strict-origin-when-cross-origin";
+        iframe.allowFullscreen = true;
+        frame.replaceChildren(iframe);
+      });
+
+      frame.appendChild(cover);
+
+      const info = document.createElement("div");
+      info.className = "video-info";
+
+      const heading = document.createElement("h3");
+      heading.textContent = title;
+
+      const summary = document.createElement("p");
+      summary.textContent = description;
+
+      info.appendChild(heading);
+      if (description) info.appendChild(summary);
+
+      card.appendChild(frame);
+      card.appendChild(info);
+      videoGrid.appendChild(card);
+    });
+
+    if (!videoGrid.children.length) {
+      videoGrid.innerHTML = '<p class="video-empty">' +
+        translations[currentLang].videosEmpty + '</p>';
+    }
+  } catch (error) {
+    console.error("视频加载失败：", error);
+    videoGrid.innerHTML = '<p class="video-empty">' +
+      (currentLang === "zh" ? "视频暂时无法加载，请稍后再试。" : "Videos are temporarily unavailable. Please try again later.") +
+      '</p>';
+  }
+}
+
+loadVideos();
 
 // =====================================================
 // Articles - keep existing static article content
