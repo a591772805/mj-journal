@@ -49,3 +49,9 @@
 .video-info p{font-size:12px;line-height:1.9;color:var(--muted);margin:0;max-width:620px}
 .video-empty,.video-loading{grid-column:1/-1;color:var(--muted);font-family:var(--serif);font-style:italic;font-size:14px}
 @media(max-width:560px){.videos-section{padding-top:65px;padding-bottom:70px}.videos-note{display:none}.video-grid{gap:24px}.video-info h3{font-size:20px}}
+
+
+/* Dynamic journal entries */
+.journal-empty{padding:28px 0;color:var(--muted);font-family:var(--serif);font-style:italic;border-top:1px solid #d2cdbf}
+.journal-image-empty{background:linear-gradient(135deg,#e2dfd3,#cfd4c5);position:relative}
+.journal-image-empty:after{content:"✳";position:absolute;inset:0;display:grid;place-items:center;color:#879177;font-size:32px}
