@@ -60,3 +60,10 @@ body{-webkit-font-smoothing:auto;text-rendering:auto;font-weight:400;color:#2025
 .rich-editable p{margin:0 0 12px}
 .rich-source{display:none!important}
 @media(max-width:560px){.rich-toolbar{gap:5px}.rich-toolbar select{min-width:90px;max-width:125px}.rich-editable{min-height:190px}}
+
+
+/* Article rich editor image insertion */
+.rich-toolbar [data-insert-image]{padding:7px 11px;border:1px solid #d9dfd9;border-radius:5px;background:#fff;color:#354638;cursor:pointer;font-size:12px}
+.rich-toolbar [data-insert-image]:disabled{opacity:.5;cursor:wait}
+.rich-editable img{display:block;max-width:100%;width:auto;height:auto;max-height:none;object-fit:contain;margin:18px auto;cursor:default}
+.rich-editable .article-image-paragraph{margin:18px 0}
