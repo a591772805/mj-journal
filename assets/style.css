@@ -79,3 +79,16 @@ h1,h2,h3,h4,h5,h6,.brand-name,.footer-brand,.hero h1,.section h2,.about-copy h2,
 .hero h1,.section h2,.about-copy h2{font-weight:600;letter-spacing:-.025em}
 .journal-content h3,.article-modal-panel h2,.video-info h3{font-weight:600;letter-spacing:0}
 .modal-body{font-size:17px;font-weight:400;line-height:1.95}
+
+
+/* Refined accent palette: reduce pale green text on white */
+:root{--green:#435b47}
+.brand-dot,.footer-brand span,.brand-mark,.hero h1 em,.heading-period,
+.intro-strip p,.closing-note p,.closing-note span,.signature,
+.text-link,.read-more,.small-link,.category,.eyebrow,.journal-date span:first-child,
+.journal-count,.image-note span:first-child,.back-link,.video-info h3{color:#435b47}
+.main-nav a,.language-toggle,.announcement,.image-note,.journal-date,
+.site-footer,.site-footer>span,.site-footer small,.back-top,.section-footnote,
+.videos-note,.video-empty,.video-loading{color:#505750}
+.text-link,.read-more{border-color:#aeb8ad}
+.text-link:hover,.read-more:hover,.main-nav a:hover{color:#283b2c}
