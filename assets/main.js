@@ -97,22 +97,19 @@ $$(".main-nav a").forEach(a => {
 const gallery = $("#gallery");
 let cards = [];
 let activePhoto = 0;
+let activePhotos = [];
 const lightbox = $("#lightbox");
 
 function showPhoto(index) {
-  if (!cards.length) return;
+  if (!activePhotos.length) return;
 
-  activePhoto = (index + cards.length) % cards.length;
-  const card = cards[activePhoto];
+  activePhoto = (index + activePhotos.length) % activePhotos.length;
+  const photo = activePhotos[activePhoto];
+  const caption = currentLang === "zh" ? photo.captionZh : photo.captionEn;
 
-  $("#lightboxImage").src = card.dataset.full;
-  $("#lightboxImage").alt = currentLang === "zh"
-    ? card.dataset.captionZh
-    : card.dataset.captionEn;
-
-  $("#lightboxCaption").textContent = currentLang === "zh"
-    ? card.dataset.captionZh
-    : card.dataset.captionEn;
+  $("#lightboxImage").src = photo.url;
+  $("#lightboxImage").alt = caption || "";
+  $("#lightboxCaption").textContent = caption || "";
 }
 
 function closeLightbox() {
@@ -121,10 +118,24 @@ function closeLightbox() {
 }
 
 function bindPhotoEvents() {
-  cards = $$(".photo-card");
-  cards.forEach((card, index) => {
+  cards = $(".photo-card");
+  cards.forEach(card => {
     card.addEventListener("click", () => {
-      showPhoto(index);
+      try {
+        const grouped = JSON.parse(card.dataset.groupPhotos || "[]");
+        activePhotos = grouped.length ? grouped : cards.map(item => ({
+          url: item.dataset.full,
+          captionZh: item.dataset.captionZh,
+          captionEn: item.dataset.captionEn
+        }));
+      } catch (_) {
+        activePhotos = cards.map(item => ({
+          url: item.dataset.full,
+          captionZh: item.dataset.captionZh,
+          captionEn: item.dataset.captionEn
+        }));
+      }
+      showPhoto(0);
       lightbox.classList.add("open");
       lightbox.setAttribute("aria-hidden", "false");
     });
@@ -155,7 +166,7 @@ async function loadPhotos() {
 
     const { data, error } = await supabaseClient
       .from("photos")
-      .select("id,title_zh,title_en,description_zh,description_en,image_url,category,is_published,sort_order,created_at")
+      .select("id,group_id,title_zh,title_en,description_zh,description_en,image_url,category,is_published,sort_order,created_at")
       .eq("is_published", true)
       .order("sort_order", { ascending: true })
       .order("created_at", { ascending: false });
@@ -170,24 +181,37 @@ async function loadPhotos() {
 
     gallery.innerHTML = "";
 
-    data.forEach((photo, index) => {
-      const titleZh = photo.title_zh || "";
-      const titleEn = photo.title_en || titleZh || "Untitled";
-      const captionZh = photo.description_zh || titleZh;
-      const captionEn = photo.description_en || titleEn;
+    const groups = new Map();
+    data.forEach(photo => {
+      const key = photo.group_id || photo.id;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(photo);
+    });
+
+    [...groups.values()].forEach((photos, index) => {
+      const cover = photos[0];
+      const titleZh = cover.title_zh || "";
+      const titleEn = cover.title_en || titleZh || "Untitled";
+      const captionZh = cover.description_zh || titleZh;
+      const captionEn = cover.description_en || titleEn;
+      const groupPhotos = photos.map(photo => ({
+        url: photo.image_url,
+        captionZh: photo.description_zh || photo.title_zh || titleZh,
+        captionEn: photo.description_en || photo.title_en || titleEn
+      }));
 
       const card = document.createElement("button");
       card.type = "button";
       card.className = "photo-card";
       if (index === 0) card.classList.add("photo-large");
       if (index === 1) card.classList.add("photo-tall");
-
-      card.dataset.full = photo.image_url;
+      card.dataset.groupPhotos = JSON.stringify(groupPhotos);
+      card.dataset.full = cover.image_url;
       card.dataset.captionZh = captionZh;
       card.dataset.captionEn = captionEn;
 
       const img = document.createElement("img");
-      img.src = photo.image_url;
+      img.src = cover.image_url;
       img.alt = titleZh || titleEn;
       img.loading = "lazy";
 
@@ -203,15 +227,19 @@ async function loadPhotos() {
       title.dataset.titleEn = titleEn;
       title.textContent = currentLang === "zh" ? titleZh : titleEn;
 
+      const count = document.createElement("b");
+      count.textContent = photos.length > 1 ? ` · ${photos.length} PHOTOS` : "";
+
       caption.appendChild(number);
       caption.appendChild(title);
+      caption.appendChild(count);
       card.appendChild(img);
       card.appendChild(caption);
       gallery.appendChild(card);
     });
 
     bindPhotoEvents();
-    console.log("Supabase 照片加载成功，共 " + data.length + " 张。");
+    console.log("Supabase 摄影作品加载成功，共 " + groups.size + " 组、" + data.length + " 张照片。");
 
   } catch (error) {
     console.error("照片加载失败：", error);
