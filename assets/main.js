@@ -109,7 +109,7 @@ function showPhoto(index) {
 
   $("#lightboxImage").src = photo.url;
   $("#lightboxImage").alt = caption || "";
-  $("#lightboxCaption").textContent = caption || "";
+  $("#lightboxCaption").textContent = `${activePhoto + 1} / ${activePhotos.length}${caption ? " · " + caption : ""}`;
 }
 
 function closeLightbox() {
