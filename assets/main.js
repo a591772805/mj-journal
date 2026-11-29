@@ -354,6 +354,24 @@ async function loadArticles() {
 
     if (error) throw error;
     currentArticles = data || [];
+
+    // Keep the original sample journal entries visible until the first
+    // published database article is added.
+    if (!currentArticles.length && window.MJ_CONTENT && Array.isArray(window.MJ_CONTENT.articles)) {
+      currentArticles = window.MJ_CONTENT.articles.map((item, index) => ({
+        id: item.id || "sample-" + index,
+        title_zh: item.title.zh,
+        title_en: item.title.en,
+        excerpt_zh: (item.paragraphs.zh || []).slice(0, 1).join(" "),
+        excerpt_en: (item.paragraphs.en || []).slice(0, 1).join(" "),
+        content_zh: (item.paragraphs.zh || []).join("\\n\\n"),
+        content_en: (item.paragraphs.en || []).join("\\n\\n"),
+        category: item.category[currentLang],
+        created_at: "2026-11-29T00:00:00Z",
+        cover_image: ""
+      }));
+    }
+
     journalList.innerHTML = "";
 
     if (!currentArticles.length) {
