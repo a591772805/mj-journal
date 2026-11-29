@@ -453,6 +453,84 @@ async function loadArticles() {
   }
 }
 
+
+// 只渲染编辑器支持的文章标签，并严格限制图片来源和内联样式
+function sanitizeArticleHtml(rawHtml) {
+  const parser = new DOMParser();
+  const parsed = parser.parseFromString(String(rawHtml || ""), "text/html");
+  const fragment = document.createDocumentFragment();
+  const allowedTags = new Set(["P","BR","STRONG","B","EM","I","U","SPAN","H2","H3","UL","OL","LI","BLOCKQUOTE","IMG"]);
+  const allowedFonts = new Set(["Arial","Georgia","Times New Roman","Microsoft YaHei","Noto Sans SC"]);
+  const safeColors = /^(#[0-9a-f]{3,8}|rgb\\([\\d\\s,.%]+\\)|rgba\\([\\d\\s,.%]+\\)|[a-z]{3,20})$/i;
+
+  function copyNode(source, parent) {
+    if (source.nodeType === Node.TEXT_NODE) {
+      parent.appendChild(document.createTextNode(source.nodeValue || ""));
+      return;
+    }
+    if (source.nodeType !== Node.ELEMENT_NODE) return;
+    const tag = source.tagName;
+    if (!allowedTags.has(tag)) {
+      [...source.childNodes].forEach(child => copyNode(child, parent));
+      return;
+    }
+    if (tag === "IMG") {
+      const src = source.getAttribute("src") || "";
+      const prefix = "https://jgwqadfygzyotrdcwews.supabase.co/storage/v1/object/public/journal-images/";
+      if (!src.startsWith(prefix) || src.includes("..")) return;
+      const image = document.createElement("img");
+      image.src = src;
+      image.alt = source.getAttribute("alt") || "";
+      image.className = "article-inline-image";
+      image.loading = "lazy";
+      image.decoding = "async";
+      parent.appendChild(image);
+      return;
+    }
+    const clean = document.createElement(tag.toLowerCase());
+    if (tag === "SPAN") {
+      const style = source.style;
+      const color = style.color.trim();
+      const size = style.fontSize.trim();
+      const font = style.fontFamily.replace(/['"]/g, "").split(",")[0].trim();
+      if (color && safeColors.test(color)) clean.style.color = color;
+      if (/^(1[0-9]|[2-3][0-9]|4[0-8])px$/.test(size)) clean.style.fontSize = size;
+      if (allowedFonts.has(font)) clean.style.fontFamily = font;
+    }
+    [...source.childNodes].forEach(child => copyNode(child, clean));
+    parent.appendChild(clean);
+  }
+  [...parsed.body.childNodes].forEach(node => copyNode(node, fragment));
+  return fragment;
+}
+
+// 文章插图独立查看器，不影响首页摄影图库的灯箱状态
+let articleImageViewer;
+function openArticleImage(src, alt) {
+  if (!articleImageViewer) {
+    articleImageViewer = document.createElement("div");
+    articleImageViewer.className = "article-image-viewer";
+    articleImageViewer.setAttribute("aria-hidden", "true");
+    articleImageViewer.innerHTML = '<button type="button" class="article-image-viewer-close" aria-label="Close image">×</button><img alt="">';
+    document.body.appendChild(articleImageViewer);
+    articleImageViewer.addEventListener("click", event => {
+      if (event.target === articleImageViewer || event.target.closest(".article-image-viewer-close")) {
+        articleImageViewer.classList.remove("open");
+        articleImageViewer.setAttribute("aria-hidden", "true");
+      }
+    });
+  }
+  const image = articleImageViewer.querySelector("img");
+  image.src = src;
+  image.alt = alt || "";
+  articleImageViewer.classList.add("open");
+  articleImageViewer.setAttribute("aria-hidden", "false");
+}
+$("#modalBody").addEventListener("click", event => {
+  const image = event.target.closest("img.article-inline-image");
+  if (image) openArticleImage(image.src, image.alt);
+});
+
 function openArticle(article) {
   const title = currentLang === "zh" ? (article.title_zh || article.title_en || "") : (article.title_en || article.title_zh || "");
   const category = article.category || (currentLang === "zh" ? "生活记录" : "JOURNAL");
@@ -468,12 +546,16 @@ function openArticle(article) {
   }) + " · MJ";
 
   const modalBody = $("#modalBody");
-  modalBody.innerHTML = "";
-  body.split(/\n\s*\n/).map(part => part.trim()).filter(Boolean).forEach(part => {
-    const paragraph = document.createElement("p");
-    paragraph.textContent = part;
-    modalBody.appendChild(paragraph);
-  });
+  modalBody.replaceChildren();
+  if (/<(?:p|br|strong|b|em|i|u|span|h[23]|ul|ol|li|blockquote|img)\\b/i.test(body)) {
+    modalBody.appendChild(sanitizeArticleHtml(body));
+  } else {
+    body.split(/\\n\\s*\\n/).map(part => part.trim()).filter(Boolean).forEach(part => {
+      const paragraph = document.createElement("p");
+      paragraph.textContent = part;
+      modalBody.appendChild(paragraph);
+    });
+  }
 
   $("#articleModal").classList.add("open");
   $("#articleModal").setAttribute("aria-hidden", "false");
@@ -497,6 +579,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape") {
     closeLightbox();
     closeArticle();
+    if (articleImageViewer) { articleImageViewer.classList.remove("open"); articleImageViewer.setAttribute("aria-hidden", "true"); }
   }
   if (lightbox.classList.contains("open") && e.key === "ArrowRight") {
     showPhoto(activePhoto + 1);
