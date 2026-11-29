@@ -55,3 +55,17 @@
 .journal-empty{padding:28px 0;color:var(--muted);font-family:var(--serif);font-style:italic;border-top:1px solid #d2cdbf}
 .journal-image-empty{background:linear-gradient(135deg,#e2dfd3,#cfd4c5);position:relative}
 .journal-image-empty:after{content:"✳";position:absolute;inset:0;display:grid;place-items:center;color:#879177;font-size:32px}
+
+
+/* Readability refresh: clean white canvas, stronger contrast, clearer type */
+:root{--paper:#ffffff;--paper2:#f7f8f7;--ink:#252a26;--muted:#555d57;--line:#e2e6e2;--green:#536b55;--serif:'Playfair Display','Noto Serif SC',serif;--sans:Arial,'Helvetica Neue','Noto Sans SC','Microsoft YaHei',sans-serif}
+html,body{background:#fff;color:#252a26}
+body{font-family:var(--sans);font-size:16px;line-height:1.8;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.announcement,.intro-strip,.journal-section,.closing-note{background:#f7f8f7}
+.announcement,.main-nav a,.language-toggle,.hero-intro,.image-note,.journal-content>p:not(.category),.about-copy>p:not(.eyebrow):not(.signature),.site-footer,.modal-body{color:#4f5751}
+.hero-intro,.journal-content>p:not(.category),.about-copy>p:not(.eyebrow):not(.signature),.video-info p{font-size:15px;line-height:1.95}
+.eyebrow,.category,.journal-date,.journal-count,.small-link,.site-footer>span,.site-footer small,.back-top{color:#58645a}
+.modal-body{font-family:var(--sans);font-size:17px;line-height:2;color:#303832}
+.article-modal-panel{background:#fff;color:#252a26}
+.article-modal-panel h2{color:#252a26}
+@media(max-width:560px){body{font-size:16px}.hero-intro{font-size:15px}}
