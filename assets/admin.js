@@ -165,26 +165,34 @@ async function loadPhotos() {
   }
 
   currentPhotos = data || [];
+  const groups = new Map();
+  currentPhotos.forEach(photo => {
+    const key = photo.group_id || photo.id;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(photo);
+  });
 
-  $("#photoList").innerHTML = currentPhotos.length
-    ? currentPhotos.map(p => `
-      <article class="photo-item">
-        <img src="${escapeAttr(p.image_url)}" alt="">
-        <div class="photo-item-info">
-          <h4>${escapeHtml(p.title_zh || p.title_en || "未命名照片")}</h4>
-          <div class="item-meta">
-            ${escapeHtml(p.category || "未分类")} · ${p.is_published ? "已展示" : "未展示"}
+  $("#photoList").innerHTML = groups.size
+    ? [...groups.entries()].map(([groupId, photos]) => {
+      const p = photos[0];
+      const published = photos.every(photo => photo.is_published);
+      return `
+        <article class="photo-item">
+          <img src="${escapeAttr(p.image_url)}" alt="">
+          <div class="photo-item-info">
+            <h4>${escapeHtml(p.title_zh || p.title_en || "未命名作品")}</h4>
+            <div class="item-meta">
+              ${escapeHtml(p.category || "未分类")} · ${photos.length} 张照片 · ${published ? "已展示" : "未全部展示"}
+            </div>
+            <div class="item-actions">
+              <button data-photo-group-toggle="${escapeAttr(groupId)}">${published ? "整组隐藏" : "整组展示"}</button>
+              <button class="delete" data-photo-group-delete="${escapeAttr(groupId)}">删除整组</button>
+            </div>
           </div>
-          <div class="item-actions">
-            <button data-photo-toggle="${p.id}">
-              ${p.is_published ? "从网站隐藏" : "展示在网站"}
-            </button>
-            <button class="delete" data-photo-delete="${p.id}">删除</button>
-          </div>
-        </div>
-      </article>
-    `).join("")
-    : "<p class='muted'>还没有照片。上传第一张照片吧。</p>";
+        </article>
+      `;
+    }).join("")
+    : "<p class='muted'>还没有摄影作品。上传第一组照片吧。</p>";
 }
 
 function escapeHtml(s = "") {
@@ -210,132 +218,103 @@ $("#photoForm").addEventListener("submit", async e => {
 
   const form = e.currentTarget;
   const fd = new FormData(form);
-  const file = fd.get("image");
-
-  let uploadStage = "准备上传图片";
+  const files = [...(form.elements.images.files || [])];
+  const groupId = crypto.randomUUID();
+  const uploadedPaths = [];
+  let uploadStage = "准备上传照片";
 
   try {
-    if (!file || !file.size) {
-      throw new Error("请选择一张照片。");
-    }
+    if (!files.length) throw new Error("请至少选择一张照片。");
+    const invalid = files.find(file => !file.type.startsWith("image/") || file.size > 50 * 1024 * 1024);
+    if (invalid) throw new Error("请检查所选文件：只能上传图片，且每张不超过 50 MB。");
 
-    if (file.size > 50 * 1024 * 1024) {
-      throw new Error("照片超过 50 MB，请压缩后再上传。");
-    }
+    showMessage("#photoMessage", `准备上传 ${files.length} 张照片…`, true);
+    const rows = [];
 
-    showMessage("#photoMessage", "正在上传照片…", true);
+    for (let index = 0; index < files.length; index++) {
+      const file = files[index];
+      const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
+      const path = `photos/${Date.now()}-${crypto.randomUUID()}.${ext}`;
+      uploadStage = `上传第 ${index + 1}/${files.length} 张照片`;
+      showMessage("#photoMessage", `${uploadStage}…`, true);
 
-    const ext = (file.name.split(".").pop() || "jpg")
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, "");
-
-    const path = `photos/${Date.now()}-${crypto.randomUUID()}.${ext}`;
-
-    // 第一步：上传图片到 Storage
-    uploadStage = "上传图片到 Storage";
-
-    const { error: uploadError } = await supabaseClient
-      .storage
-      .from("journal-images")
-      .upload(path, file, {
-        cacheControl: "3600",
-        upsert: false
-      });
-
-    if (uploadError) throw uploadError;
-
-    const { data: urlData } = supabaseClient
-      .storage
-      .from("journal-images")
-      .getPublicUrl(path);
-
-    const payload = {
-      title_zh: fd.get("title_zh"),
-      title_en: fd.get("title_en"),
-      description_zh: fd.get("description_zh"),
-      description_en: fd.get("description_en"),
-      category: fd.get("category"),
-      sort_order: Number(fd.get("sort_order") || 0),
-      image_url: urlData.publicUrl,
-      is_published: true
-    };
-
-    // 第二步：保存照片信息到数据库
-    uploadStage = "保存照片信息到 photos 数据表";
-
-    const { error } = await supabaseClient
-      .from("photos")
-      .insert(payload);
-
-    if (error) {
-      // 数据库写入失败时，尝试清理刚上传的图片
-      await supabaseClient.storage
+      const { error: uploadError } = await supabaseClient.storage
         .from("journal-images")
-        .remove([path]);
+        .upload(path, file, { cacheControl: "3600", upsert: false });
+      if (uploadError) throw uploadError;
 
-      throw error;
+      uploadedPaths.push(path);
+      const { data: urlData } = supabaseClient.storage
+        .from("journal-images")
+        .getPublicUrl(path);
+
+      rows.push({
+        group_id: groupId,
+        title_zh: fd.get("title_zh"),
+        title_en: fd.get("title_en"),
+        description_zh: fd.get("description_zh"),
+        description_en: fd.get("description_en"),
+        category: fd.get("category"),
+        sort_order: Number(fd.get("sort_order") || 0),
+        image_url: urlData.publicUrl,
+        is_published: true
+      });
     }
+
+    uploadStage = "保存作品信息到数据库";
+    const { error } = await supabaseClient.from("photos").insert(rows);
+    if (error) throw error;
 
     form.reset();
     form.elements.sort_order.value = 0;
-
-    showMessage("#photoMessage", "照片已上传并保存。", true);
+    showMessage("#photoMessage", `已成功上传并保存一组作品，共 ${rows.length} 张照片。`, true);
     await loadPhotos();
-
   } catch (err) {
-    console.error("照片上传错误：", err);
-
-    showMessage(
-      "#photoMessage",
-      uploadStage + "失败：" + (err.message || "未知错误")
-    );
+    console.error("摄影作品上传错误：", err);
+    if (uploadedPaths.length) {
+      await supabaseClient.storage.from("journal-images").remove(uploadedPaths);
+    }
+    showMessage("#photoMessage", uploadStage + "失败：" + (err.message || "未知错误"));
   }
 });
 
-// ================================
-// 照片展示、隐藏和删除
-// ================================
-
+// 摄影作品按组展示、隐藏或删除
 $("#photoList").addEventListener("click", async e => {
-  const toggle = e.target.closest("[data-photo-toggle]");
-  const del = e.target.closest("[data-photo-delete]");
+  const toggle = e.target.closest("[data-photo-group-toggle]");
+  const del = e.target.closest("[data-photo-group-delete]");
 
   if (toggle) {
-    const p = currentPhotos.find(
-      x => String(x.id) === toggle.dataset.photoToggle
-    );
-
-    if (!p) return;
-
-    const { error } = await supabaseClient
-      .from("photos")
-      .update({ is_published: !p.is_published })
-      .eq("id", p.id);
-
-    if (error) {
-      alert(error.message);
-    } else {
-      await loadPhotos();
-    }
+    const group = currentPhotos.filter(photo => (photo.group_id || photo.id) === toggle.dataset.photoGroupToggle);
+    if (!group.length) return;
+    const shouldPublish = !group.every(photo => photo.is_published);
+    const { error } = await supabaseClient.from("photos")
+      .update({ is_published: shouldPublish })
+      .eq("group_id", toggle.dataset.photoGroupToggle);
+    if (error) alert(error.message);
+    else await loadPhotos();
   }
 
   if (del) {
-    const p = currentPhotos.find(
-      x => String(x.id) === del.dataset.photoDelete
-    );
+    const group = currentPhotos.filter(photo => (photo.group_id || photo.id) === del.dataset.photoGroupDelete);
+    if (!group.length || !confirm(`确定删除整组作品吗？这会删除其中的 ${group.length} 张照片及其数据库记录。`)) return;
 
-    if (!p || !confirm("确定删除这张照片记录吗？")) return;
+    const paths = group.map(photo => {
+      const marker = "/storage/v1/object/public/journal-images/";
+      const position = photo.image_url.indexOf(marker);
+      return position >= 0 ? decodeURIComponent(photo.image_url.slice(position + marker.length)) : null;
+    }).filter(Boolean);
 
-    const { error } = await supabaseClient
-      .from("photos")
-      .delete()
-      .eq("id", p.id);
-
-    if (error) {
-      alert(error.message);
-    } else {
-      await loadPhotos();
+    if (paths.length) {
+      const { error: storageError } = await supabaseClient.storage.from("journal-images").remove(paths);
+      if (storageError) {
+        alert("删除图片文件失败：" + storageError.message);
+        return;
+      }
     }
+
+    const { error } = await supabaseClient.from("photos").delete().eq("group_id", del.dataset.photoGroupDelete);
+    if (error) alert(error.message);
+    else await loadPhotos();
   }
 });
 
