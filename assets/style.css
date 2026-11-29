@@ -69,3 +69,13 @@ body{font-family:var(--sans);font-size:16px;line-height:1.8;-webkit-font-smoothi
 .article-modal-panel{background:#fff;color:#252a26}
 .article-modal-panel h2{color:#252a26}
 @media(max-width:560px){body{font-size:16px}.hero-intro{font-size:15px}}
+
+
+/* Unified crisp sans-serif typography */
+:root{--serif:Arial,"Helvetica Neue","Noto Sans SC","Microsoft YaHei",sans-serif;--sans:Arial,"Helvetica Neue","Noto Sans SC","Microsoft YaHei",sans-serif}
+html,body,button,input,textarea,select{font-family:Arial,"Helvetica Neue","Noto Sans SC","Microsoft YaHei",sans-serif}
+body{-webkit-font-smoothing:auto;text-rendering:auto;font-weight:400;color:#202520}
+h1,h2,h3,h4,h5,h6,.brand-name,.footer-brand,.hero h1,.section h2,.about-copy h2,.journal-content h3,.article-modal-panel h2,.video-info h3,.intro-strip p,.closing-note p,.modal-body{font-family:Arial,"Helvetica Neue","Noto Sans SC","Microsoft YaHei",sans-serif}
+.hero h1,.section h2,.about-copy h2{font-weight:600;letter-spacing:-.025em}
+.journal-content h3,.article-modal-panel h2,.video-info h3{font-weight:600;letter-spacing:0}
+.modal-body{font-size:17px;font-weight:400;line-height:1.95}
