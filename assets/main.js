@@ -364,8 +364,8 @@ async function loadArticles() {
         title_en: item.title.en,
         excerpt_zh: (item.paragraphs.zh || []).slice(0, 1).join(" "),
         excerpt_en: (item.paragraphs.en || []).slice(0, 1).join(" "),
-        content_zh: (item.paragraphs.zh || []).join("\\n\\n"),
-        content_en: (item.paragraphs.en || []).join("\\n\\n"),
+        content_zh: (item.paragraphs.zh || []).join("\n\n"),
+        content_en: (item.paragraphs.en || []).join("\n\n"),
         category: item.category[currentLang],
         created_at: "2026-11-29T00:00:00Z",
         cover_image: ""
