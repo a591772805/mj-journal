@@ -336,10 +336,17 @@ async function createPreviewsForGroup(groupId, button) {
       const response = await fetch(photo.image_url);
       if (!response.ok) throw new Error("原图下载失败，HTTP " + response.status);
       const previewFile = await createPhotoPreview(await response.blob());
+      const previewPath = path + ".preview.webp";
+      // 先删除可能存在的旧预览图，再以普通 INSERT 方式上传，避免 upsert 触发 UPDATE RLS。
+      const { error: removeError } = await supabaseClient.storage
+        .from("journal-images")
+        .remove([previewPath]);
+      if (removeError) throw removeError;
+
       const { error } = await supabaseClient.storage.from("journal-images").upload(
-        path + ".preview.webp",
+        previewPath,
         previewFile,
-        { cacheControl: "3600", upsert: true, contentType: "image/webp" }
+        { cacheControl: "3600", upsert: false, contentType: "image/webp" }
       );
       if (error) throw error;
     }
