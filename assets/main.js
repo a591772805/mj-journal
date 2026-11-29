@@ -461,7 +461,7 @@ function sanitizeArticleHtml(rawHtml) {
   const fragment = document.createDocumentFragment();
   const allowedTags = new Set(["P","BR","STRONG","B","EM","I","U","SPAN","H2","H3","UL","OL","LI","BLOCKQUOTE","IMG"]);
   const allowedFonts = new Set(["Arial","Georgia","Times New Roman","Microsoft YaHei","Noto Sans SC"]);
-  const safeColors = /^(#[0-9a-f]{3,8}|rgb\\([\\d\\s,.%]+\\)|rgba\\([\\d\\s,.%]+\\)|[a-z]{3,20})$/i;
+  const safeColors = /^(#[0-9a-f]{3,8}|rgb\([\d\s,.%]+\)|rgba\([\d\s,.%]+\)|[a-z]{3,20})$/i;
 
   function copyNode(source, parent) {
     if (source.nodeType === Node.TEXT_NODE) {
