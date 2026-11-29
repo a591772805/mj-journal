@@ -86,7 +86,16 @@
               <div class="full"><label>英文摘要</label><textarea name="excerpt_en" rows="2" placeholder="Short English excerpt"></textarea></div>
               <div class="full"><label>中文正文</label><textarea name="content_zh" rows="8" required placeholder="在这里写下完整的中文随笔……"></textarea></div>
               <div class="full"><label>英文正文</label><textarea name="content_en" rows="8" placeholder="Write the English version here…"></textarea></div>
-              <div class="full"><label>封面图片 URL（选填）</label><input name="cover_image" placeholder="https://…"></div>
+              <div class="full">
+                <label>文章封面图片（选填）</label>
+                <input type="hidden" name="cover_image">
+                <input name="cover_file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif">
+                <small>可以直接从电脑选择图片。支持 JPG、PNG、WebP 等格式，单张不超过 10 MB。</small>
+                <div id="coverPreviewWrap" class="cover-preview-wrap hidden">
+                  <img id="coverPreview" class="cover-preview" alt="文章封面预览">
+                  <button id="removeCoverBtn" class="quiet-button" type="button">移除封面</button>
+                </div>
+              </div>
             </div>
             <div class="button-row"><button class="primary-button" type="submit">保存文章</button><button id="cancelEdit" class="quiet-button hidden" type="button">取消编辑</button></div>
             <p class="message" id="postMessage" role="status"></p>
