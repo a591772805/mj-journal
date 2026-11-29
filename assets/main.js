@@ -107,9 +107,18 @@ function showPhoto(index) {
   const photo = activePhotos[activePhoto];
   const caption = currentLang === "zh" ? photo.captionZh : photo.captionEn;
 
-  $("#lightboxImage").src = photo.url;
-  $("#lightboxImage").alt = caption || "";
+  const lightboxImage = $("#lightboxImage");
+  lightboxImage.src = photo.url;
+  lightboxImage.alt = caption || "";
+  lightboxImage.decoding = "async";
   $("#lightboxCaption").textContent = `${activePhoto + 1} / ${activePhotos.length}${caption ? " · " + caption : ""}`;
+
+  // 提前下载下一张高清原图，切换时尽量减少等待。
+  const nextPhoto = activePhotos[(activePhoto + 1) % activePhotos.length];
+  if (nextPhoto && nextPhoto.url) {
+    const preload = new Image();
+    preload.src = nextPhoto.url;
+  }
 }
 
 function closeLightbox() {
@@ -210,6 +219,7 @@ async function loadPhotos() {
       const captionEn = cover.description_en || titleEn;
       const groupPhotos = photos.map(photo => ({
         url: photo.image_url,
+        previewUrl: photo.image_url + ".preview.webp",
         captionZh: photo.description_zh || photo.title_zh || titleZh,
         captionEn: photo.description_en || photo.title_en || titleEn
       }));
@@ -225,9 +235,15 @@ async function loadPhotos() {
       card.dataset.captionEn = captionEn;
 
       const img = document.createElement("img");
-      img.src = cover.image_url;
+      img.src = cover.image_url + ".preview.webp";
       img.alt = titleZh || titleEn;
       img.loading = "lazy";
+      img.decoding = "async";
+      img.addEventListener("error", () => {
+        if (img.dataset.fallbackUsed) return;
+        img.dataset.fallbackUsed = "true";
+        img.src = cover.image_url;
+      }, { once: true });
 
       const caption = document.createElement("span");
       caption.className = "photo-caption";
