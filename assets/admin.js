@@ -5,6 +5,7 @@ const KEY_STORAGE = "mj_supabase_publishable_key";
 let supabaseClient = null;
 let currentPhotos = [];
 let currentPosts = [];
+let currentVideos = [];
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -77,6 +78,7 @@ async function enterDashboard() {
 
   await loadPhotos();
   await loadPosts();
+  await loadVideos();
 }
 
 async function login() {
@@ -342,6 +344,187 @@ $("#refreshPhotos").addEventListener("click", loadPhotos);
 // ================================
 // 文章管理
 // ================================
+
+// ================================
+// YouTube 视频管理
+// ================================
+
+function parseYoutubeId(value) {
+  const input = String(value || "").trim();
+  if (/^[a-zA-Z0-9_-]{11}$/.test(input)) return input;
+
+  try {
+    const url = new URL(input);
+    const host = url.hostname.toLowerCase().replace(/^www\\./, "");
+
+    if (host === "youtu.be") {
+      const id = url.pathname.split("/").filter(Boolean)[0];
+      return /^[a-zA-Z0-9_-]{11}$/.test(id || "") ? id : "";
+    }
+
+    if (host === "youtube.com" || host === "m.youtube.com" || host === "music.youtube.com") {
+      const parts = url.pathname.split("/").filter(Boolean);
+      const id = url.searchParams.get("v") ||
+        (["embed", "shorts", "live"].includes(parts[0]) ? parts[1] : "");
+      return /^[a-zA-Z0-9_-]{11}$/.test(id || "") ? id : "";
+    }
+  } catch (_) {
+    return "";
+  }
+
+  return "";
+}
+
+function youtubeWatchUrl(id) {
+  return "https://www.youtube.com/watch?v=" + encodeURIComponent(id);
+}
+
+function resetVideoForm() {
+  const form = $("#videoForm");
+  form.reset();
+  form.elements.id.value = "";
+  form.elements.category.value = "Journal";
+  form.elements.sort_order.value = "0";
+  form.elements.is_published.checked = true;
+  $("#videoFormTitle").textContent = "添加一个新视频";
+  $("#cancelVideoEdit").classList.add("hidden");
+}
+
+async function loadVideos() {
+  const { data, error } = await supabaseClient
+    .from("videos")
+    .select("*")
+    .order("sort_order", { ascending: true })
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    $("#videoList").textContent = error.message;
+    return;
+  }
+
+  currentVideos = data || [];
+
+  $("#videoList").innerHTML = currentVideos.length
+    ? currentVideos.map(v => {
+      const title = v.title_zh || v.title_en || "未命名视频";
+      const status = v.is_published ? "已发布" : "未发布";
+      return `
+        <article class="video-item">
+          <img src="https://i.ytimg.com/vi/${encodeURIComponent(v.youtube_video_id)}/mqdefault.jpg" alt="">
+          <div class="video-item-info">
+            <h4>${escapeHtml(title)}</h4>
+            <div class="item-meta">${escapeHtml(v.category || "未分类")} · ${status} · ID: ${escapeHtml(v.youtube_video_id)}</div>
+            <div class="item-actions">
+              <button data-video-edit="${escapeAttr(v.id)}">编辑</button>
+              <button data-video-toggle="${escapeAttr(v.id)}">${v.is_published ? "从网站隐藏" : "展示在网站"}</button>
+              <button class="delete" data-video-delete="${escapeAttr(v.id)}">删除</button>
+              <a class="video-open-link" href="${escapeAttr(youtubeWatchUrl(v.youtube_video_id))}" target="_blank" rel="noopener">打开 YouTube ↗</a>
+            </div>
+          </div>
+        </article>
+      `;
+    }).join("")
+    : "<p class='muted'>还没有视频。粘贴 YouTube 链接，添加第一个视频吧。</p>";
+}
+
+$("#videoForm").addEventListener("submit", async e => {
+  e.preventDefault();
+
+  const form = e.currentTarget;
+  const fd = new FormData(form);
+  const videoId = parseYoutubeId(fd.get("youtube_url"));
+
+  if (!videoId) {
+    showMessage("#videoMessage", "无法识别这个 YouTube 链接，请检查后再试。");
+    return;
+  }
+
+  const payload = {
+    youtube_video_id: videoId,
+    title_zh: String(fd.get("title_zh") || "").trim(),
+    title_en: String(fd.get("title_en") || "").trim(),
+    description_zh: String(fd.get("description_zh") || "").trim(),
+    description_en: String(fd.get("description_en") || "").trim(),
+    category: String(fd.get("category") || "Journal").trim() || "Journal",
+    sort_order: Number(fd.get("sort_order") || 0),
+    is_published: fd.get("is_published") === "on"
+  };
+
+  try {
+    showMessage("#videoMessage", "正在保存视频信息…", true);
+
+    const id = String(fd.get("id") || "").trim();
+    const result = id
+      ? await supabaseClient.from("videos").update(payload).eq("id", id)
+      : await supabaseClient.from("videos").insert(payload);
+
+    if (result.error) throw result.error;
+
+    resetVideoForm();
+    showMessage("#videoMessage", "视频信息已保存。", true);
+    await loadVideos();
+  } catch (err) {
+    showMessage("#videoMessage", err.message || "保存失败，请稍后重试。");
+  }
+});
+
+$("#videoList").addEventListener("click", async e => {
+  const edit = e.target.closest("[data-video-edit]");
+  const toggle = e.target.closest("[data-video-toggle]");
+  const del = e.target.closest("[data-video-delete]");
+
+  if (edit) {
+    const video = currentVideos.find(v => String(v.id) === edit.dataset.videoEdit);
+    if (!video) return;
+
+    const form = $("#videoForm");
+    form.elements.id.value = video.id;
+    form.elements.youtube_url.value = youtubeWatchUrl(video.youtube_video_id);
+    form.elements.title_zh.value = video.title_zh || "";
+    form.elements.title_en.value = video.title_en || "";
+    form.elements.description_zh.value = video.description_zh || "";
+    form.elements.description_en.value = video.description_en || "";
+    form.elements.category.value = video.category || "Journal";
+    form.elements.sort_order.value = video.sort_order ?? 0;
+    form.elements.is_published.checked = Boolean(video.is_published);
+
+    $("#videoFormTitle").textContent = "编辑这个视频";
+    $("#cancelVideoEdit").classList.remove("hidden");
+    switchTab("videos");
+    form.scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+
+  if (toggle) {
+    const video = currentVideos.find(v => String(v.id) === toggle.dataset.videoToggle);
+    if (!video) return;
+
+    const { error } = await supabaseClient
+      .from("videos")
+      .update({ is_published: !video.is_published })
+      .eq("id", video.id);
+
+    if (error) alert(error.message);
+    else await loadVideos();
+    return;
+  }
+
+  if (del) {
+    const video = currentVideos.find(v => String(v.id) === del.dataset.videoDelete);
+    if (!video || !confirm("确定删除这条视频记录吗？YouTube 上的原视频不会被删除。")) return;
+
+    const { error } = await supabaseClient
+      .from("videos")
+      .delete()
+      .eq("id", video.id);
+
+    if (error) alert(error.message);
+    else await loadVideos();
+  }
+});
+
+$("#cancelVideoEdit").addEventListener("click", resetVideoForm);
+$("#refreshVideos").addEventListener("click", loadVideos);
 
 async function loadPosts() {
   const { data, error } = await supabaseClient
