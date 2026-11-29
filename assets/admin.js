@@ -690,6 +690,10 @@ $("#postForm").addEventListener("submit", async e => {
 
   const form = e.currentTarget;
   syncAllRichEditors();
+  if (!$("#postForm").elements.content_zh.value.replace(/<[^>]*>/g, "").trim()) {
+    showMessage("#postMessage", "请填写中文正文。");
+    return;
+  }
   const fd = new FormData(form);
   const id = fd.get("id");
 
