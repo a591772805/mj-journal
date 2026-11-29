@@ -14,3 +14,17 @@
 .publish-option>label{display:flex;align-items:center;gap:9px}
 .publish-option input{width:auto;margin:0}
 @media(max-width:560px){.video-item{grid-template-columns:1fr;gap:10px}.video-item>img{max-width:260px}}
+
+
+/* Admin readability refresh */
+:root{--paper:#fff;--paper2:#f7f8f7;--ink:#252a26;--muted:#505952;--line:#e1e5e1;--green:#536b55;--serif:'Playfair Display','Noto Serif SC',serif;--sans:Arial,'Helvetica Neue','Noto Sans SC','Microsoft YaHei',sans-serif}
+body{background:#fff;color:#252a26;font-family:var(--sans);font-size:15px;line-height:1.75;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.login-art,.login-card,.editor-card,.photo-item,.post-item,.video-item{background:#fff}
+.login-art{border:1px solid var(--line)}
+.login-card label,.editor-card label{font-size:13px;color:#303a32}
+.login-card input,.editor-card input,.editor-card textarea,.editor-card select,.settings-card input{background:#fff;color:#202720;border-color:#cbd3cc;font-size:15px}
+.login-card input:focus,.editor-card input:focus,.editor-card textarea:focus,.editor-card select:focus{border-color:#536b55;box-shadow:0 0 0 2px rgba(83,107,85,.12)}
+.muted,.item-meta,.post-item p,.editor-card small{color:#505952;font-size:13px}
+.tab{font-size:14px;color:#505952}
+.quiet-button{color:#405a43;border-color:#cbd3cc;font-size:13px}
+.primary-button{font-size:13px}
