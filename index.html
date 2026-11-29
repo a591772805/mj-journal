@@ -83,27 +83,9 @@
           <div><p class="eyebrow" data-i18n="journalEyebrow">WORDS THAT STAY</p><h2 data-i18n="journalTitle">The Journal<span class="heading-period">.</span></h2></div>
           <span class="journal-count" data-i18n="journalCount">A FEW RECENT NOTES</span>
         </div>
-        <article class="journal-feature">
-          <div class="journal-date"><span>01</span><span>—</span><span>2026</span></div>
-          <div class="journal-content">
-            <p class="category" data-i18n="categoryReflection">LIFE &amp; REFLECTION</p>
-            <h3 data-i18n="articleTitle">Some days, doing nothing is also a way of moving forward.</h3>
-            <p data-i18n="articleExcerpt">I used to feel that every day needed to produce something — a result, a plan, a little progress I could point to. Lately, I'm learning that not every quiet day is a wasted one...</p>
-            <button class="read-more" id="readArticle" data-i18n="readMore">Read the note <span>↗</span></button>
-          </div>
-          <div class="journal-image"><img src="https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=900&q=85" alt="Soft light in a quiet forest"></div>
-        </article>
-        <div class="journal-feature second-note">
-          <div class="journal-date"><span>02</span><span>—</span><span>2026</span></div>
-          <div class="journal-content">
-            <p class="category" data-i18n="categoryTravel">PLACES &amp; JOURNEYS</p>
-            <h3 data-i18n="article2Title">The best part of a walk is often what wasn't on the map.</h3>
-            <p data-i18n="article2Excerpt">A turn taken without thinking. A small shop with its door open. The afternoon light falling across an unfamiliar street...</p>
-            <button class="read-more" id="readArticle2" data-i18n="readMore">Read the note <span>↗</span></button>
-          </div>
-          <div class="journal-image"><img src="https://images.unsplash.com/photo-1473448912268-2022ce9509d8?auto=format&fit=crop&w=900&q=85" alt="A winding path through a forest"></div>
+        <div id="journalList" aria-live="polite">
+          <p class="journal-empty">Loading journal entries…</p>
         </div>
-      </div>
     </section>
 
     <section class="about-section section" id="about">
@@ -143,7 +125,7 @@
       <button class="modal-close" id="modalClose" aria-label="Close">×</button>
       <p class="eyebrow" id="modalCategory">LIFE &amp; REFLECTION</p>
       <h2 id="modalTitle"></h2>
-      <p class="modal-date">NOVEMBER 2026 · MJ</p>
+      <p class="modal-date" id="modalDate">MJ'S JOURNAL</p>
       <div class="modal-body" id="modalBody"></div>
     </div>
   </div>
