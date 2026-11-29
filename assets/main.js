@@ -149,6 +149,20 @@ lightbox.addEventListener("click", e => {
   if (e.target === lightbox) closeLightbox();
 });
 
+// Support keyboard navigation while the photo lightbox is open.
+document.addEventListener("keydown", e => {
+  if (!lightbox.classList.contains("open")) return;
+  if (e.key === "ArrowRight") {
+    e.preventDefault();
+    showPhoto(activePhoto + 1);
+  } else if (e.key === "ArrowLeft") {
+    e.preventDefault();
+    showPhoto(activePhoto - 1);
+  } else if (e.key === "Escape") {
+    closeLightbox();
+  }
+});
+
 // =====================================================
 // Load published photos from Supabase
 // =====================================================
