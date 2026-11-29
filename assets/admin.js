@@ -341,6 +341,53 @@ $("#photoList").addEventListener("click", async e => {
 
 $("#refreshPhotos").addEventListener("click", loadPhotos);
 
+// 文章封面本地选择与预览
+let coverPreviewObjectUrl = "";
+
+function setCoverPreview(url) {
+  const wrap = $("#coverPreviewWrap");
+  const image = $("#coverPreview");
+  if (!url) {
+    image.removeAttribute("src");
+    wrap.classList.add("hidden");
+    return;
+  }
+  image.src = url;
+  wrap.classList.remove("hidden");
+}
+
+function clearCoverPreview() {
+  if (coverPreviewObjectUrl) {
+    URL.revokeObjectURL(coverPreviewObjectUrl);
+    coverPreviewObjectUrl = "";
+  }
+  setCoverPreview("");
+}
+
+$("#postForm").elements.cover_file.addEventListener("change", e => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  if (!file.type.startsWith("image/")) {
+    showMessage("#postMessage", "请选择图片文件。");
+    e.target.value = "";
+    return;
+  }
+  if (file.size > 10 * 1024 * 1024) {
+    showMessage("#postMessage", "封面图片不能超过 10 MB，请压缩后再选择。");
+    e.target.value = "";
+    return;
+  }
+  if (coverPreviewObjectUrl) URL.revokeObjectURL(coverPreviewObjectUrl);
+  coverPreviewObjectUrl = URL.createObjectURL(file);
+  setCoverPreview(coverPreviewObjectUrl);
+});
+
+$("#removeCoverBtn").addEventListener("click", () => {
+  $("#postForm").elements.cover_file.value = "";
+  $("#postForm").elements.cover_image.value = "";
+  clearCoverPreview();
+});
+
 // ================================
 // 文章管理
 // ================================
@@ -570,6 +617,9 @@ $("#postForm").addEventListener("submit", async e => {
   const fd = new FormData(form);
   const id = fd.get("id");
 
+  const coverFile = fd.get("cover_file");
+  let coverImageUrl = String(fd.get("cover_image") || "").trim();
+
   const payload = {
     title_zh: fd.get("title_zh"),
     title_en: fd.get("title_en"),
@@ -578,7 +628,7 @@ $("#postForm").addEventListener("submit", async e => {
     content_zh: fd.get("content_zh"),
     content_en: fd.get("content_en"),
     category: fd.get("category"),
-    cover_image: fd.get("cover_image"),
+    cover_image: coverImageUrl,
     status: fd.get("status"),
     published_at: fd.get("status") === "published"
       ? new Date().toISOString()
@@ -586,6 +636,37 @@ $("#postForm").addEventListener("submit", async e => {
   };
 
   try {
+    if (coverFile && coverFile.size) {
+      if (!coverFile.type.startsWith("image/")) {
+        throw new Error("请选择有效的封面图片文件。");
+      }
+      if (coverFile.size > 10 * 1024 * 1024) {
+        throw new Error("封面图片不能超过 10 MB，请压缩后再上传。");
+      }
+
+      showMessage("#postMessage", "正在上传文章封面…", true);
+      const ext = (coverFile.name.split(".").pop() || "jpg")
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, "") || "jpg";
+      const path = `covers/${Date.now()}-${crypto.randomUUID()}.${ext}`;
+
+      const { error: uploadError } = await supabaseClient
+        .storage
+        .from("journal-images")
+        .upload(path, coverFile, { cacheControl: "3600", upsert: false });
+
+      if (uploadError) throw uploadError;
+
+      const { data: urlData } = supabaseClient
+        .storage
+        .from("journal-images")
+        .getPublicUrl(path);
+
+      coverImageUrl = urlData.publicUrl;
+      payload.cover_image = coverImageUrl;
+    }
+
+    showMessage("#postMessage", "正在保存文章…", true);
     const result = id
       ? await supabaseClient.from("posts").update(payload).eq("id", id)
       : await supabaseClient.from("posts").insert(payload);
@@ -594,6 +675,8 @@ $("#postForm").addEventListener("submit", async e => {
 
     form.reset();
     form.elements.id.value = "";
+    form.elements.cover_image.value = "";
+    clearCoverPreview();
 
     $("#postFormTitle").textContent = "写一篇新的随笔";
     $("#cancelEdit").classList.add("hidden");
@@ -634,6 +717,9 @@ $("#postList").addEventListener("click", async e => {
     ]) {
       f.elements[k].value = p[k] ?? "";
     }
+    f.elements.cover_file.value = "";
+    clearCoverPreview();
+    if (p.cover_image) setCoverPreview(p.cover_image);
 
     $("#postFormTitle").textContent = "编辑这篇随笔";
     $("#cancelEdit").classList.remove("hidden");
@@ -665,6 +751,8 @@ $("#postList").addEventListener("click", async e => {
 $("#cancelEdit").addEventListener("click", () => {
   $("#postForm").reset();
   $("#postForm").elements.id.value = "";
+  $("#postForm").elements.cover_image.value = "";
+  clearCoverPreview();
 
   $("#postFormTitle").textContent = "写一篇新的随笔";
   $("#cancelEdit").classList.add("hidden");
